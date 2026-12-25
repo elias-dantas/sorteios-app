@@ -1,0 +1,752 @@
+/* ============================================================
+   RIFA — estilos integrados ao layout híbrido existente
+   ============================================================ */
+
+/* ========== SELETOR DE VISÃO ========== */
+.rifa-visao-toggle {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.btn-visao {
+    flex: 1;
+    min-width: 180px;
+    padding: 13px 16px;
+    border: 1px solid var(--border-color);
+    background: var(--tab-inactive);
+    color: var(--text-primary);
+    border-radius: 12px;
+    font-size: 0.95em;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+    transition: all 0.25s ease;
+}
+
+.btn-visao:hover {
+    transform: translateY(-2px);
+}
+
+.btn-visao:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.btn-visao.active {
+    background: var(--accent-gradient);
+    color: var(--tab-active-text);
+    border-color: transparent;
+    box-shadow: 0 6px 18px var(--glow);
+}
+
+/* ========== ESTADO VAZIO ========== */
+.rifa-empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: var(--resultado-bg);
+    border: 1px dashed var(--border-color);
+    border-radius: 18px;
+    backdrop-filter: blur(8px);
+}
+
+.rifa-empty-icon {
+    font-size: 4em;
+    margin-bottom: 12px;
+}
+
+.rifa-empty-state h3 {
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.rifa-empty-state p {
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+}
+
+.rifa-empty-state .btn-sortear {
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+/* ========== CABEÇALHO DA RIFA ========== */
+.rifa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 20px;
+    background: var(--bg-container-solid);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    margin-bottom: 18px;
+    box-shadow: 4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+}
+
+.rifa-info-principal h2 {
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.rifa-descricao {
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    font-size: 1.02em;
+}
+
+.rifa-datas {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    color: var(--text-secondary);
+    font-size: 0.9em;
+}
+
+.rifa-datas strong {
+    color: var(--text-primary);
+}
+
+.rifa-acoes-header {
+    display: flex;
+    gap: 8px;
+}
+
+/* ========== BOTÕES DE AÇÃO ========== */
+.btn-rifa-acao {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent-gradient);
+    color: #fff;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 3px 3px 8px var(--shadow-dark), 0 4px 12px var(--glow);
+    transition: all 0.2s ease;
+}
+
+.btn-rifa-acao:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.btn-rifa-acao:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.btn-rifa-acao:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-rifa-acao.btn-danger {
+    background: linear-gradient(135deg, #e53e3e, #9b2c2c);
+    box-shadow: 3px 3px 8px var(--shadow-dark);
+}
+
+.btn-rifa-acao.btn-cancelar {
+    background: var(--tab-inactive);
+    color: var(--text-primary);
+    box-shadow: none;
+    border: 1px solid var(--border-color);
+}
+
+.btn-rifa-acao.btn-sorteio {
+    background: linear-gradient(135deg, #38a169, #276749);
+}
+
+.btn-rifa-acao.btn-confirmar {
+    background: var(--accent-gradient);
+    box-shadow: 3px 3px 8px var(--shadow-dark), 0 6px 16px var(--glow);
+}
+
+/* ========== PAINEL FINANCEIRO ========== */
+.painel-financeiro {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.financeiro-card {
+    padding: 16px;
+    text-align: center;
+    background: var(--bg-container-solid);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.financeiro-label {
+    font-size: 0.82em;
+    color: var(--text-secondary);
+}
+
+.financeiro-valor {
+    font-size: 1.35em;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.financeiro-valor.positivo {
+    color: #38a169;
+}
+
+.financeiro-valor.negativo {
+    color: #e53e3e;
+}
+
+/* ========== ALERTA FINANCEIRO ========== */
+.alerta-financeiro {
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 0.92em;
+    font-weight: 600;
+    background: rgba(229, 62, 62, 0.12);
+    color: #e53e3e;
+    border: 1px solid rgba(229, 62, 62, 0.35);
+}
+
+.alerta-financeiro.ok {
+    background: rgba(56, 161, 105, 0.12);
+    color: #38a169;
+    border-color: rgba(56, 161, 105, 0.35);
+}
+
+/* ========== TOOLBAR / BUSCA / FILTROS / CONTADOR ========== */
+.rifa-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.rifa-busca {
+    flex: 1;
+    min-width: 180px;
+}
+
+.rifa-busca input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 0.95em;
+    box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+}
+
+.rifa-busca input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+}
+
+.rifa-filtros {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-filtro {
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--tab-inactive);
+    color: var(--text-primary);
+    font-size: 0.85em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-filtro:hover {
+    transform: translateY(-1px);
+}
+
+.btn-filtro:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.btn-filtro.active {
+    background: var(--accent-gradient);
+    color: #fff;
+    border-color: transparent;
+}
+
+.rifa-contador {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+    text-align: right;
+}
+
+.rifa-contador span:first-child {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+/* ========== GRID CONTAINER + SCROLLBAR ========== */
+.rifa-grid-container {
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 14px;
+    background: var(--resultado-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    backdrop-filter: blur(8px);
+    margin-bottom: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+}
+
+.rifa-grid-container::-webkit-scrollbar {
+    width: 10px;
+}
+
+.rifa-grid-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.rifa-grid-container::-webkit-scrollbar-thumb {
+    background: var(--accent-gradient);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+.rifa-grid-container::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+    background-clip: padding-box;
+}
+
+/* ========== GRID + NÚMEROS + ESTADOS ========== */
+.rifa-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    gap: 8px;
+}
+
+.rifa-numero {
+    position: relative;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-weight: 700;
+    font-size: 0.95em;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+}
+
+.rifa-numero:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 6px 14px var(--glow);
+}
+
+.rifa-numero:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.rifa-numero.vendido {
+    opacity: 0.42;
+    filter: grayscale(1);
+    background: var(--tab-inactive);
+}
+
+.rifa-numero.vendido::after {
+    content: '✓';
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    font-size: 0.6em;
+    color: var(--text-secondary);
+}
+
+.rifa-numero.vencedor {
+    opacity: 1;
+    filter: none;
+    background: var(--accent-gradient);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 0 18px var(--glow);
+    animation: rifaPulse 1s ease infinite;
+}
+
+.rifa-numero.oculto {
+    display: none;
+}
+
+.rifa-numero.destaque {
+    outline: 3px solid var(--accent);
+    animation: rifaPulse 0.6s ease 2;
+}
+
+@keyframes rifaPulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.12);
+    }
+}
+
+/* ========== AÇÕES FOOTER ========== */
+.rifa-acoes-footer {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.rifa-acoes-footer .btn-rifa-acao {
+    flex: 1;
+    min-width: 160px;
+}
+
+/* ========== RESULTADO DO SORTEIO ========== */
+.resultado-sorteio-rifa {
+    text-align: center;
+    padding: 28px;
+    background: var(--bg-container-solid);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 30px var(--glow);
+    animation: rifaFade 0.5s ease;
+}
+
+.resultado-sorteio-rifa h3 {
+    color: var(--text-primary);
+    margin-bottom: 12px;
+}
+
+.vencedor-numero {
+    font-size: 4em;
+    font-weight: 800;
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+}
+
+.vencedor-info p {
+    color: var(--text-primary);
+    margin: 4px 0;
+}
+
+.vencedor-info strong {
+    color: var(--text-secondary);
+}
+
+@keyframes rifaFade {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ========== HISTÓRICO + SCROLLBAR ========== */
+.rifa-historico {
+    margin-top: 24px;
+}
+
+.rifa-historico h3 {
+    color: var(--text-primary);
+    margin-bottom: 12px;
+}
+
+.lista-historico {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+}
+
+.lista-historico::-webkit-scrollbar {
+    width: 8px;
+}
+
+.lista-historico::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.lista-historico::-webkit-scrollbar-thumb {
+    background: var(--accent-gradient);
+    border-radius: 6px;
+}
+
+.lista-historico::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
+.historico-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-container-solid);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    flex-wrap: wrap;
+}
+
+.historico-item .hi-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.historico-item .hi-nome {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.historico-item .hi-meta {
+    color: var(--text-secondary);
+    font-size: 0.83em;
+}
+
+.historico-item .hi-vencedor {
+    color: #38a169;
+    font-size: 0.85em;
+    font-weight: 600;
+}
+
+/* ========== MODAIS + SCROLLBAR ========== */
+.modal-rifa {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 25, 0.6);
+    backdrop-filter: blur(6px);
+    padding: 16px;
+}
+
+.modal-rifa.aberto {
+    display: flex;
+}
+
+.modal-conteudo {
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--bg-container-solid);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    animation: rifaFade 0.25s ease;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+}
+
+.modal-conteudo::-webkit-scrollbar {
+    width: 8px;
+}
+
+.modal-conteudo::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal-conteudo::-webkit-scrollbar-thumb {
+    background: var(--accent-gradient);
+    border-radius: 6px;
+}
+
+.modal-conteudo::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h3 {
+    color: var(--text-primary);
+}
+
+.modal-fechar {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.6em;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-fechar:hover {
+    color: var(--text-primary);
+}
+
+.modal-fechar:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.modal-body {
+    padding: 20px 22px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 22px;
+    border-top: 1px solid var(--border-color);
+}
+
+/* ========== FORM ROW / ALERTA INFO ========== */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.alerta-info {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(102, 126, 234, 0.12);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.85em;
+    margin-top: 6px;
+}
+
+/* ========== TOAST ========== */
+.rifa-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    padding: 13px 22px;
+    border-radius: 12px;
+    background: var(--bg-container-solid);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    z-index: 3000;
+    max-width: 90vw;
+    text-align: center;
+}
+
+.rifa-toast.visivel {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.rifa-toast.erro {
+    border-color: rgba(229, 62, 62, 0.5);
+    color: #e53e3e;
+}
+
+.rifa-toast.ok {
+    border-color: rgba(56, 161, 105, 0.5);
+    color: #38a169;
+}
+
+/* ========== ACESSIBILIDADE / MOVIMENTO REDUZIDO ========== */
+@media (prefers-reduced-motion: reduce) {
+    .rifa-numero,
+    .btn-visao,
+    .btn-filtro,
+    .btn-rifa-acao,
+    .rifa-toast,
+    .modal-conteudo,
+    .resultado-sorteio-rifa {
+        transition: none;
+        animation: none;
+    }
+
+    .rifa-numero.vencedor,
+    .rifa-numero.destaque {
+        animation: none;
+    }
+}
+
+/* ========== RESPONSIVO ========== */
+@media (max-width: 768px) {
+    .painel-financeiro {
+        grid-template-columns: 1fr;
+    }
+
+    .rifa-grid {
+        grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+        gap: 6px;
+    }
+
+    .rifa-contador {
+        text-align: left;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .rifa-acoes-footer .btn-rifa-acao {
+        min-width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .rifa-grid {
+        grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    }
+
+    .rifa-numero {
+        font-size: 0.8em;
+    }
+
+    .vencedor-numero {
+        font-size: 3em;
+    }
+
+    .rifa-datas {
+        flex-direction: column;
+        gap: 6px;
+    }
+}

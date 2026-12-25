@@ -23,6 +23,35 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 \---
 
+## [1.3.0] - 2026-12-26
+
+### Adicionado
+- Sistema de Rifa completo em aba dedicada (🎟️ Rifa)
+- Backend de rifas com persistência em JSON (`data/rifas.json`)
+- Criação de rifa com nome, descrição do prêmio, custo do item, preço por número, intervalo e datas (fim das vendas e data do sorteio)
+- Cadastro de compradores (nome, telefone/WhatsApp, e-mail)
+- Venda e liberação de números com grade visual interativa (vendidos opacos)
+- Duas visões: Administrativa (com painel financeiro) e Sorteio (limpa, com destaque da data do sorteio)
+- Painel financeiro: custo do item, valor arrecadado, saldo e alerta de meta
+- Busca por número, filtros (todos/disponíveis/vendidos) e ordenação da grade
+- Modal de detalhe do número vendido com troca de comprador
+- Sorteio do vencedor entre números vendidos com anonimização de nome e telefone
+- Geração de imagem PNG da grade (html2canvas) com título, prêmio e datas
+- Histórico de rifas encerradas (auditoria) com vencedor registrado
+- Editar rifa (metadados e datas) e Excluir rifa (ativa e do histórico)
+- Desfazer para liberar número, encerrar rifa, excluir rifa e excluir do histórico
+- Atualizações otimistas com rollback em venda, liberação, edição e exclusão
+- Dados de demonstração removíveis em um clique
+- Endpoints: `/rifa/estado`, `/rifa/criar`, `/rifa/editar`, `/rifa/excluir`, `/rifa/restaurar`, `/rifa/restaurar-historico`, `/rifa/cadastrar-comprador`, `/rifa/compradores`, `/rifa/vender`, `/rifa/liberar`, `/rifa/sortear`, `/rifa/encerrar`, `/rifa/excluir-historico/<id>`
+- Cache-busting por versão (`?v=`) nos assets e banner de falha de carregamento do script
+
+### Corrigido
+- Botões da Rifa sem resposta ao clique (vinculação por id + globais, imune a cache do navegador)
+- Emoji do título renderizado apenas como contorno (span com `-webkit-text-fill-color` inicial)
+- Campo de data do sorteio ausente na edição e no destaque da visão de sorteio
+
+---
+
 ## [1.2.0] - 2026-10-11
 
 ### Adicionado

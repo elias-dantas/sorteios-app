@@ -4,11 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Sorteios v{{ app_version }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/rifa.css') }}?v={{ app_version }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" onerror="window.__h2cMissing=true"></script>
 </head>
 <body>
+    <div id="rifaLoadBanner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:4000;background:#e53e3e;color:#fff;padding:10px 16px;text-align:center;font-weight:600;">
+        ⚠️ O script da Rifa não carregou (cache ou arquivo ausente).
+        <button onclick="location.reload()" style="margin-left:12px;padding:6px 14px;border:none;border-radius:8px;background:#fff;color:#e53e3e;font-weight:700;cursor:pointer;">Recarregar</button>
+    </div>
+
     <div class="page-wrapper">
         <div class="container">
+            <!-- Menu de Temas -->
             <div class="menu-tema-wrapper">
                 <button class="btn-tema-principal" id="btnMenuTema" onclick="toggleMenuTema(event)">
                     🎨 Tema
@@ -21,18 +29,21 @@
             </div>
 
             <header>
-                <h1> Sistema de Sorteios</h1>
+                <h1><span class="emoji-titulo" style="-webkit-text-fill-color:initial;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">🎲</span> Sistema de Sorteios</h1>
                 <p>Escolha o tipo de sorteio e configure os parâmetros</p>
             </header>
 
+            <!-- Abas de Navegação -->
             <nav class="tabs">
                 <button class="tab-btn active" data-tipo="numero" onclick="mudarTab('numero')">🔢 Números</button>
                 <button class="tab-btn" data-tipo="nomes" onclick="mudarTab('nomes')">👥 Nomes</button>
                 <button class="tab-btn" data-tipo="cores" onclick="mudarTab('cores')">🎨 Cores</button>
                 <button class="tab-btn" data-tipo="dados" onclick="mudarTab('dados')">🎲 Dados</button>
                 <button class="tab-btn" data-tipo="bingo" onclick="mudarTab('bingo')">🎱 Bingo</button>
+                <button class="tab-btn" data-tipo="rifa" onclick="mudarTab('rifa')">🎟️ Rifa</button>
             </nav>
 
+            <!-- ========== FORMULÁRIO NÚMEROS ========== -->
             <div id="form-numero" class="form-container active">
                 <h2>Sorteio de Números</h2>
                 <div class="form-group">
@@ -54,6 +65,7 @@
                 <button class="btn-sortear" onclick="realizarSorteio('numero')">🎰 Sortear</button>
             </div>
 
+            <!-- ========== FORMULÁRIO NOMES ========== -->
             <div id="form-nomes" class="form-container">
                 <h2>Sorteio de Nomes</h2>
                 <div class="form-group">
@@ -72,6 +84,7 @@
                 <button class="btn-sortear" onclick="realizarSorteio('nomes')">🎯 Sortear</button>
             </div>
 
+            <!-- ========== FORMULÁRIO CORES ========== -->
             <div id="form-cores" class="form-container">
                 <h2>Sorteio de Cores</h2>
                 <div class="form-group">
@@ -93,6 +106,7 @@
                 <button class="btn-sortear" onclick="realizarSorteio('cores')">🎨 Sortear</button>
             </div>
 
+            <!-- ========== FORMULÁRIO DADOS ========== -->
             <div id="form-dados" class="form-container">
                 <h2>Sorteio de Dados</h2>
                 <div class="form-group">
@@ -114,9 +128,10 @@
                 <button class="btn-sortear" onclick="realizarSorteio('dados')">🎲 Rolar Dados</button>
             </div>
 
+            <!-- ========== FORMULÁRIO BINGO ========== -->
             <div id="form-bingo" class="form-container">
                 <h2>🎱 Bingo</h2>
-                
+
                 <div class="bingo-controls">
                     <div class="bingo-control-group">
                         <label for="qtd-cartelas">Qtd. Folhas:</label>
@@ -124,10 +139,10 @@
                     </div>
                     <button class="btn-bingo" onclick="gerarEImprimirCartelas()">🎫 Gerar Cartelas</button>
                     <button class="btn-bingo" id="btnIniciarBingo" onclick="iniciarBingo()">▶️ Iniciar Bingo</button>
-                    <button class="btn-bingo" id="btnSortearBingo" onclick="sortearNumeroBingo()" disabled> Sortear Número</button>
+                    <button class="btn-bingo" id="btnSortearBingo" onclick="sortearNumeroBingo()" disabled>🎱 Sortear Número</button>
                     <button class="btn-bingo" onclick="reiniciarBingo()">🔄 Reiniciar</button>
                 </div>
-                
+
                 <div class="globo-bingo-container">
                     <div class="globo-css-wrapper" id="globoWrapper">
                         <div class="globo-esfera">
@@ -150,16 +165,16 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <div id="numero-atual-bingo" class="numero-atual-bingo">
                     <div class="letra-bingo" id="letraBingo">-</div>
                     <div class="numero-bingo" id="numeroBingo">-</div>
                 </div>
-                
+
                 <div class="bingo-info">
                     <p>Números sorteados: <span id="totalSorteados">0</span>/75</p>
                 </div>
-                
+
                 <div class="quadro-numeros-bingo">
                     <h3>Quadro de Números</h3>
                     <div class="quadro-colunas">
@@ -187,12 +202,142 @@
                 </div>
             </div>
 
+            <!-- ========== FORMULÁRIO RIFA ========== -->
+            <div id="form-rifa" class="form-container">
+                <!-- Seletor de Visão -->
+                <div class="rifa-visao-toggle">
+                    <button class="btn-visao active" id="btnVisaoAdmin" type="button">👁️ Visão Administrativa</button>
+                    <button class="btn-visao" id="btnVisaoSorteio" type="button">🎯 Visão de Sorteio</button>
+                </div>
+
+                <!-- Aviso de dados de demonstração -->
+                <div id="demoChip" class="alerta-financeiro ok" style="display:none;">
+                    🧪 <span>Dados de demonstração carregados para você explorar o fluxo.</span>
+                    <button class="btn-rifa-acao btn-cancelar" id="btnLimparDemo" type="button" style="margin-left:12px;">Limpar demonstração</button>
+                </div>
+
+                <!-- Estado: Sem Rifa Ativa -->
+                <div id="rifa-sem-ativa" class="rifa-empty-state">
+                    <div id="emptyAdmin">
+                        <div class="rifa-empty-icon">🎟️</div>
+                        <h3>Nenhuma rifa ativa</h3>
+                        <p>Crie uma nova rifa para começar a gerenciar vendas.</p>
+                        <button class="btn-sortear" id="btnCriarRifaEmpty" type="button">➕ Criar Nova Rifa</button>
+                    </div>
+                    <div id="emptySorteio" style="display: none;">
+                        <div class="rifa-empty-icon">🎯</div>
+                        <h3>Visão de Sorteio</h3>
+                        <p>Não há rifa ativa para sortear. Crie uma rifa na visão administrativa.</p>
+                        <button class="btn-rifa-acao" id="btnVoltarAdmin" type="button">👁️ Ir para Administração</button>
+                    </div>
+                </div>
+
+                <!-- Estado: Rifa Ativa -->
+                <div id="rifa-com-ativa" style="display: none;">
+                    <!-- Cabeçalho da Rifa -->
+                    <div class="rifa-header">
+                        <div class="rifa-info-principal">
+                            <h2 id="rifaNome">Nome da Rifa</h2>
+                            <p id="rifaDescricao" class="rifa-descricao">Descrição do prêmio</p>
+                            <div class="rifa-datas">
+                                <span>📅 Início: <strong id="rifaDataCriacao">--</strong></span>
+                                <span>⏰ Fim das vendas: <strong id="rifaDataFim">--</strong></span>
+                                <span>🎯 Sorteio: <strong id="rifaDataSorteio">--</strong></span>
+                            </div>
+                        </div>
+                        <div class="rifa-acoes-header" style="flex-wrap:wrap;">
+                            <button class="btn-rifa-acao" id="btnNovaRifaHeader" type="button">➕ Nova</button>
+                            <button class="btn-rifa-acao" id="btnEditarRifa" type="button">✏️ Editar</button>
+                            <button class="btn-rifa-acao btn-danger" id="btnExcluirRifa" type="button">🗑️ Excluir</button>
+                            <button class="btn-rifa-acao btn-cancelar" id="btnEncerrarRifa" type="button">🔒 Encerrar</button>
+                        </div>
+                    </div>
+
+                    <!-- Destaque da data do sorteio (visão de sorteio) -->
+                    <div id="cartaoDataSorteio" class="financeiro-card" style="display:none;margin-bottom:16px;">
+                        <span class="financeiro-label">🎯 Data do Sorteio</span>
+                        <span class="financeiro-valor" id="rifaDataSorteioDestaque">--</span>
+                    </div>
+
+                    <!-- Painel Financeiro (visão Admin) -->
+                    <div id="painelFinanceiro" class="painel-financeiro">
+                        <div class="financeiro-card">
+                            <span class="financeiro-label">💰 Custo do Item</span>
+                            <span class="financeiro-valor" id="valorCustoItem">R$ 0,00</span>
+                        </div>
+                        <div class="financeiro-card">
+                            <span class="financeiro-label">📊 Arrecadado</span>
+                            <span class="financeiro-valor positivo" id="valorArrecadado">R$ 0,00</span>
+                        </div>
+                        <div class="financeiro-card">
+                            <span class="financeiro-label">📈 Saldo</span>
+                            <span class="financeiro-valor" id="valorSaldo">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <div id="alertaFinanceiro" class="alerta-financeiro" style="display: none;">
+                        ⚠️ <span id="mensagemAlertaFinanceiro"></span>
+                    </div>
+
+                    <!-- Barra de Ferramentas -->
+                    <div class="rifa-toolbar">
+                        <div class="rifa-busca">
+                            <input type="text" id="buscaNumero" placeholder="🔍 Buscar número...">
+                        </div>
+                        <div class="rifa-filtros">
+                            <button class="btn-filtro active" data-filtro="todos" type="button">Todos</button>
+                            <button class="btn-filtro" data-filtro="disponiveis" type="button">Disponíveis</button>
+                            <button class="btn-filtro" data-filtro="vendidos" type="button">Vendidos</button>
+                        </div>
+                        <select id="sortRifa" title="Ordenação da grade" style="padding:10px 12px;border-radius:9px;border:1px solid var(--border-color);background:var(--input-bg);color:var(--text-primary);font-weight:600;cursor:pointer;">
+                            <option value="asc">Ordem: crescente</option>
+                            <option value="desc">Ordem: decrescente</option>
+                            <option value="vendidos">Ordem: vendidos primeiro</option>
+                        </select>
+                        <div class="rifa-contador">
+                            <span id="contadorVendidos">0/0 vendidos</span>
+                            <span id="contadorCompradores">0 compradores</span>
+                        </div>
+                    </div>
+
+                    <!-- Grid de Números -->
+                    <div class="rifa-grid-container" id="rifaGridContainer">
+                        <div class="rifa-grid" id="rifaGrid"></div>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="rifa-acoes-footer">
+                        <button class="btn-rifa-acao" id="btnCadastrarComprador" type="button">👤 Cadastrar Comprador</button>
+                        <button class="btn-rifa-acao" id="btnGerarImagem" type="button">📸 Gerar Imagem</button>
+                        <button class="btn-rifa-acao btn-sorteio" id="btnSortearRifa" type="button">🎲 Sortear Vencedor</button>
+                    </div>
+
+                    <!-- Resultado do Sorteio -->
+                    <div id="resultadoSorteioRifa" class="resultado-sorteio-rifa" style="display: none;">
+                        <h3>🏆 Vencedor do Sorteio</h3>
+                        <div class="vencedor-numero" id="vencedorNumero">--</div>
+                        <div class="vencedor-info">
+                            <p><strong>Nome:</strong> <span id="vencedorNome">--</span></p>
+                            <p><strong>Telefone:</strong> <span id="vencedorTelefone">--</span></p>
+                        </div>
+                        <small class="text-secondary">Dados anonimizados para proteção do ganhador</small>
+                    </div>
+                </div>
+
+                <!-- Histórico de Rifas -->
+                <div class="rifa-historico" id="rifaHistorico" style="display: none;">
+                    <h3>📜 Histórico de Rifas</h3>
+                    <div id="listaHistorico" class="lista-historico"></div>
+                </div>
+            </div>
+
+            <!-- Área de Resultado (compartilhada) -->
             <div id="resultado" class="resultado-container">
                 <div id="resultado-conteudo" class="resultado-conteudo">
                     <p class="placeholder">O resultado aparecerá aqui...</p>
                 </div>
             </div>
 
+            <!-- Rodapé -->
             <footer class="app-footer">
                 <div class="footer-content">
                     <p class="footer-dev">Desenvolvido por <strong>Elias Dantas</strong></p>
@@ -206,8 +351,225 @@
         </div>
     </div>
 
+    <!-- ========== MODAIS DA RIFA ========== -->
+
+    <!-- Modal: Nova Rifa -->
+    <div id="modalNovaRifa" class="modal-rifa">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3>➕ Criar Nova Rifa</h3>
+                <button class="modal-fechar" data-fechar="modalNovaRifa" type="button">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="novaRifaNome">Nome da Rifa *</label>
+                    <input type="text" id="novaRifaNome" placeholder="Ex: Rifa Natalina 2026">
+                </div>
+                <div class="form-group">
+                    <label for="novaRifaDescricao">Descrição do Prêmio *</label>
+                    <textarea id="novaRifaDescricao" rows="3" placeholder="Ex: iPhone 15 Pro Max 256GB"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="novaRifaCusto">Custo do Item (R$) *</label>
+                        <input type="number" id="novaRifaCusto" step="0.01" min="0" placeholder="7500.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="novaRifaPreco">Preço por Número (R$) *</label>
+                        <input type="number" id="novaRifaPreco" step="0.01" min="0.01" placeholder="15.00">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="novaRifaMin">Número Mínimo *</label>
+                        <input type="number" id="novaRifaMin" value="1" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="novaRifaMax">Número Máximo *</label>
+                        <input type="number" id="novaRifaMax" value="1000" min="2">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="novaRifaDataFim">Fim das Vendas *</label>
+                        <input type="date" id="novaRifaDataFim">
+                    </div>
+                    <div class="form-group">
+                        <label for="novaRifaDataSorteio">Data do Sorteio *</label>
+                        <input type="date" id="novaRifaDataSorteio">
+                    </div>
+                </div>
+                <div class="alerta-info">
+                    ℹ️ Ao criar uma nova rifa, a rifa ativa atual será encerrada e movida para o histórico.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-rifa-acao btn-cancelar" data-fechar="modalNovaRifa" type="button">Cancelar</button>
+                <button class="btn-rifa-acao btn-confirmar" id="btnConfirmarNovaRifa" type="button">✅ Criar Rifa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Rifa -->
+    <div id="modalEditarRifa" class="modal-rifa">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3>✏️ Editar Rifa</h3>
+                <button class="modal-fechar" data-fechar="modalEditarRifa" type="button">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="editNome">Nome da Rifa *</label>
+                    <input type="text" id="editNome">
+                </div>
+                <div class="form-group">
+                    <label for="editDescricao">Descrição do Prêmio *</label>
+                    <textarea id="editDescricao" rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editCusto">Custo do Item (R$) *</label>
+                        <input type="number" id="editCusto" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="editPreco">Preço por Número (R$) *</label>
+                        <input type="number" id="editPreco" step="0.01" min="0.01">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editMin">Número Mínimo *</label>
+                        <input type="number" id="editMin" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="editMax">Número Máximo *</label>
+                        <input type="number" id="editMax" min="2">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editDataFim">Fim das Vendas *</label>
+                        <input type="date" id="editDataFim">
+                    </div>
+                    <div class="form-group">
+                        <label for="editDataSorteio">Data do Sorteio *</label>
+                        <input type="date" id="editDataSorteio">
+                    </div>
+                </div>
+                <div class="alerta-info" id="notaEditRange" style="display:none;">
+                    🔒 O intervalo de números não pode ser alterado porque já existem vendas registradas.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-rifa-acao btn-cancelar" data-fechar="modalEditarRifa" type="button">Cancelar</button>
+                <button class="btn-rifa-acao btn-confirmar" id="btnConfirmarEditar" type="button">💾 Salvar Alterações</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Cadastrar Comprador -->
+    <div id="modalCadastrarComprador" class="modal-rifa">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3>👤 Cadastrar Comprador</h3>
+                <button class="modal-fechar" data-fechar="modalCadastrarComprador" type="button">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="compradorNome">Nome Completo *</label>
+                    <input type="text" id="compradorNome" placeholder="Ex: João Carlos Silva">
+                </div>
+                <div class="form-group">
+                    <label for="compradorTelefone">Telefone/WhatsApp *</label>
+                    <input type="tel" id="compradorTelefone" placeholder="Ex: (11) 99999-9999">
+                </div>
+                <div class="form-group">
+                    <label for="compradorEmail">E-mail (opcional)</label>
+                    <input type="email" id="compradorEmail" placeholder="Ex: joao@email.com">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-rifa-acao btn-cancelar" data-fechar="modalCadastrarComprador" type="button">Cancelar</button>
+                <button class="btn-rifa-acao btn-confirmar" id="btnConfirmarComprador" type="button">✅ Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Vender Número -->
+    <div id="modalVenderNumero" class="modal-rifa">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3>🎟️ Vender Número <span id="numeroVendaTitulo">--</span></h3>
+                <button class="modal-fechar" data-fechar="modalVenderNumero" type="button">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="selectComprador">Selecionar Comprador *</label>
+                    <select id="selectComprador">
+                        <option value="">-- Selecione um comprador --</option>
+                        <option value="__novo__">➕ Cadastrar novo comprador</option>
+                    </select>
+                </div>
+                <div id="novoCompradorInline" style="display: none;">
+                    <div class="form-group">
+                        <label for="inlineCompradorNome">Nome Completo *</label>
+                        <input type="text" id="inlineCompradorNome" placeholder="Nome do comprador">
+                    </div>
+                    <div class="form-group">
+                        <label for="inlineCompradorTelefone">Telefone/WhatsApp *</label>
+                        <input type="tel" id="inlineCompradorTelefone" placeholder="(11) 99999-9999">
+                    </div>
+                    <div class="form-group">
+                        <label for="inlineCompradorEmail">E-mail (opcional)</label>
+                        <input type="email" id="inlineCompradorEmail" placeholder="email@exemplo.com">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-rifa-acao btn-cancelar" data-fechar="modalVenderNumero" type="button">Cancelar</button>
+                <button class="btn-rifa-acao btn-confirmar" id="btnConfirmarVenda" type="button">✅ Confirmar Venda</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Detalhe do Número Vendido -->
+    <div id="modalDetalheNumero" class="modal-rifa">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3>🎟️ Número <span id="detNumero">--</span></h3>
+                <button class="modal-fechar" data-fechar="modalDetalheNumero" type="button">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Comprador</label>
+                    <p id="detNome" style="color:var(--text-primary);font-weight:700;font-size:1.1em;">--</p>
+                </div>
+                <div class="form-group">
+                    <label>Telefone/WhatsApp</label>
+                    <p id="detTelefone" style="color:var(--text-primary);">--</p>
+                </div>
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <p id="detEmail" style="color:var(--text-secondary);">--</p>
+                </div>
+                <div class="form-group">
+                    <label>Vendido em</label>
+                    <p id="detData" style="color:var(--text-secondary);">--</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-rifa-acao btn-cancelar" data-fechar="modalDetalheNumero" type="button">Fechar</button>
+                <button class="btn-rifa-acao" id="btnDetTrocar" type="button">🔁 Trocar comprador</button>
+                <button class="btn-rifa-acao btn-danger" id="btnDetLiberar" type="button">🔓 Liberar número</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Área de Impressão -->
     <div id="area-impressao" class="area-impressao"></div>
 
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', filename='js/rifa.js') }}?v={{ app_version }}"
+            onerror="var b=document.getElementById('rifaLoadBanner');if(b)b.style.display='block';"></script>
 </body>
 </html>

@@ -76,3 +76,6 @@ dmypy.json
 # Versionamento (opcional - NÃO ignore o VERSION!)
 # .version
 # release-notes/
+
+# Dados da aplicação
+data/rifas.json

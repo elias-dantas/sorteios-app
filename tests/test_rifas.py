@@ -459,3 +459,69 @@ class TestAutenticacao:
     def test_login_senha_errada(self, client):
         resp = client.post("/admin/login", data={"senha": "errada"})
         assert resp.status_code == 200
+
+
+# ============================================================
+#  ALTERAR SENHA
+# ============================================================
+
+
+class TestAlterarSenha:
+    """Testes do endpoint de alteração de senha"""
+
+    def test_alterar_senha_sem_auth(self, client):
+        """Endpoint deve retornar 401 sem autenticação"""
+        resp = client.post(
+            "/admin/alterar-senha",
+            json={"senha_atual": "x", "senha_nova": "nova123", "confirmar_nova": "nova123"},
+        )
+        assert resp.status_code == 401
+
+    def test_alterar_senha_sucesso(self, client):
+        """Admin autenticado pode alterar a senha"""
+        _admin(client)
+        resp = client.post(
+            "/admin/alterar-senha",
+            json={
+                "senha_atual": "admin123",
+                "senha_nova": "nova123456",
+                "confirmar_nova": "nova123456",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.get_json()["sucesso"] is True
+
+    def test_alterar_senha_atual_errada(self, client):
+        _admin(client)
+        resp = client.post(
+            "/admin/alterar-senha",
+            json={"senha_atual": "errada", "senha_nova": "nova123", "confirmar_nova": "nova123"},
+        )
+        assert resp.status_code == 400
+
+    def test_alterar_senha_nao_coincide(self, client):
+        _admin(client)
+        resp = client.post(
+            "/admin/alterar-senha",
+            json={
+                "senha_atual": "admin123",
+                "senha_nova": "nova123",
+                "confirmar_nova": "diferente",
+            },
+        )
+        assert resp.status_code == 400
+
+    def test_alterar_senha_curta(self, client):
+        _admin(client)
+        resp = client.post(
+            "/admin/alterar-senha",
+            json={"senha_atual": "admin123", "senha_nova": "12", "confirmar_nova": "12"},
+        )
+        assert resp.status_code == 400
+
+    def test_auth_status_publico(self, client):
+        """Endpoint de status é público"""
+        resp = client.get("/rifa/auth/status")
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "autenticado" in data

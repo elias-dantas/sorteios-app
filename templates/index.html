@@ -34,7 +34,8 @@
                 {% if admin_autenticado %}
                     <div style="margin-top:10px;text-align:center;">
                         <span style="color:#38a169;font-size:0.85em;">🔓 Modo Admin</span>
-                        <form method="POST" action="{{ url_for('admin_logout') }}" style="display:inline;margin-left:10px;">
+                        <button onclick="abrirModalAlterarSenha()" style="background:transparent;border:1px solid var(--border-color);color:var(--text-secondary);padding:4px 12px;border-radius:8px;cursor:pointer;font-size:0.85em;margin-left:8px;">🔑 Alterar Senha</button>
+                        <form method="POST" action="{{ url_for('admin_logout') }}" style="display:inline;margin-left:8px;">
                             <button type="submit" style="background:transparent;border:1px solid var(--border-color);color:var(--text-secondary);padding:4px 12px;border-radius:8px;cursor:pointer;font-size:0.85em;">Sair</button>
                         </form>
                     </div>
@@ -253,6 +254,12 @@
                             <button class="btn-rifa-acao btn-danger" id="btnExcluirRifa" type="button">🗑️ Excluir</button>
                             <button class="btn-rifa-acao btn-cancelar" id="btnEncerrarRifa" type="button">🔒 Encerrar</button>
                         </div>
+                    </div>
+
+                    <!-- Banner de bloqueio para usuários não autenticados -->
+                    <div id="bannerNaoAutenticado" class="alerta-financeiro" style="display:none;">
+                        🔒 <span>Faça login para gerenciar a rifa (criar, vender, sortear).</span>
+                        <a href="/admin/login" style="margin-left:10px;color:var(--accent);font-weight:700;">Fazer login →</a>
                     </div>
 
                     <div id="cartaoDataSorteio" class="financeiro-card" style="display:none;margin-bottom:16px;">
@@ -554,6 +561,37 @@
                 <button class="btn-rifa-acao btn-cancelar" data-fechar="modalDetalheNumero" type="button">Fechar</button>
                 <button class="btn-rifa-acao" id="btnDetTrocar" type="button">🔁 Trocar comprador</button>
                 <button class="btn-rifa-acao btn-danger" id="btnDetLiberar" type="button">🔓 Liberar número</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Alterar Senha -->
+    <div id="modalAlterarSenha" class="modal-rifa">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3>🔑 Alterar Senha de Administrador</h3>
+                <button class="modal-fechar" data-fechar="modalAlterarSenha" type="button">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="senhaAtual">Senha Atual *</label>
+                    <input type="password" id="senhaAtual" placeholder="Digite a senha atual">
+                </div>
+                <div class="form-group">
+                    <label for="senhaNova">Nova Senha * (mínimo 6 caracteres)</label>
+                    <input type="password" id="senhaNova" placeholder="Digite a nova senha">
+                </div>
+                <div class="form-group">
+                    <label for="senhaConfirmar">Confirmar Nova Senha *</label>
+                    <input type="password" id="senhaConfirmar" placeholder="Repita a nova senha">
+                </div>
+                <div class="alerta-info">
+                    ℹ️ A senha será armazenada com hash SHA-256. Após alterar, você precisará fazer login novamente.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-rifa-acao btn-cancelar" data-fechar="modalAlterarSenha" type="button">Cancelar</button>
+                <button class="btn-rifa-acao btn-confirmar" id="btnConfirmarAlterarSenha" type="button">✅ Alterar Senha</button>
             </div>
         </div>
     </div>

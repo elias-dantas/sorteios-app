@@ -14,6 +14,7 @@
     var ordemRifa = 'asc';
     var numeroSelecionado = null;
     var numeroDetalhe = null;
+    var adminAutenticado = false;
 
     var moedaBR = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -74,6 +75,14 @@
         });
     }
 
+    // ---------- Autenticação ----------
+    function verificarAutenticacao() {
+        return fetch('/rifa/auth/status').then(function (r) { return r.json(); }).then(function (data) {
+            adminAutenticado = data.autenticado;
+            aplicarVisao();
+        });
+    }
+
     // ---------- Modais ----------
     function abrirModal(id) {
         var m = $(id);
@@ -107,33 +116,35 @@
     }
 
     function renderRifa() {
-        var sem = $('rifa-sem-ativa'), com = $('rifa-com-ativa'), hist = $('rifaHistorico');
-        var chip = $('demoChip');
-        if (chip) chip.style.display = ehDemo(rifaAtiva) ? 'block' : 'none';
+        verificarAutenticacao().then(function () {
+            var sem = $('rifa-sem-ativa'), com = $('rifa-com-ativa'), hist = $('rifaHistorico');
+            var chip = $('demoChip');
+            if (chip) chip.style.display = ehDemo(rifaAtiva) ? 'block' : 'none';
 
-        if (!rifaAtiva) {
-            if (sem) sem.style.display = 'block';
-            if (com) com.style.display = 'none';
-        } else {
-            if (sem) sem.style.display = 'none';
-            if (com) com.style.display = 'block';
-            $('rifaNome').textContent = rifaAtiva.nome;
-            $('rifaDescricao').textContent = rifaAtiva.descricao || 'Sem descrição';
-            $('rifaDataCriacao').textContent = formatarDataISO(rifaAtiva.data_criacao);
-            $('rifaDataFim').textContent = formatarDataISO(rifaAtiva.data_fim_vendas);
-            $('rifaDataSorteio').textContent = formatarDataISO(rifaAtiva.data_sorteio);
-            var dest = $('rifaDataSorteioDestaque');
-            if (dest) dest.textContent = formatarDataISO(rifaAtiva.data_sorteio);
-            renderFinanceiro();
-            renderGrid();
-            atualizarContador();
-            preencherSelectCompradores();
-            if (rifaAtiva.vencedor) exibirVencedor(rifaAtiva.vencedor);
-            else { var r = $('resultadoSorteioRifa'); if (r) r.style.display = 'none'; }
-        }
-        renderHistorico();
-        if (hist) hist.style.display = historicoRifas.length ? 'block' : 'none';
-        aplicarVisao();
+            if (!rifaAtiva) {
+                if (sem) sem.style.display = 'block';
+                if (com) com.style.display = 'none';
+            } else {
+                if (sem) sem.style.display = 'none';
+                if (com) com.style.display = 'block';
+                $('rifaNome').textContent = rifaAtiva.nome;
+                $('rifaDescricao').textContent = rifaAtiva.descricao || 'Sem descrição';
+                $('rifaDataCriacao').textContent = formatarDataISO(rifaAtiva.data_criacao);
+                $('rifaDataFim').textContent = formatarDataISO(rifaAtiva.data_fim_vendas);
+                $('rifaDataSorteio').textContent = formatarDataISO(rifaAtiva.data_sorteio);
+                var dest = $('rifaDataSorteioDestaque');
+                if (dest) dest.textContent = formatarDataISO(rifaAtiva.data_sorteio);
+                renderFinanceiro();
+                renderGrid();
+                atualizarContador();
+                preencherSelectCompradores();
+                if (rifaAtiva.vencedor) exibirVencedor(rifaAtiva.vencedor);
+                else { var r = $('resultadoSorteioRifa'); if (r) r.style.display = 'none'; }
+            }
+            renderHistorico();
+            if (hist) hist.style.display = historicoRifas.length ? 'block' : 'none';
+            aplicarVisao();
+        });
     }
 
     function renderFinanceiro() {
@@ -269,6 +280,16 @@
         if (bx) bx.style.display = admin ? 'inline-block' : 'none';
         if (bn) bn.style.display = admin ? 'inline-block' : 'none';
         if (bc2) bc2.style.display = admin ? 'inline-block' : 'none';
+
+        // Oculta botões de ação se não autenticado
+        var botoesAcao = document.querySelectorAll('.rifa-acoes-header .btn-rifa-acao, .rifa-acoes-footer .btn-rifa-acao');
+        botoesAcao.forEach(function (btn) {
+            btn.style.display = adminAutenticado ? '' : 'none';
+        });
+
+        // Mostra banner de bloqueio se não autenticado
+        var banner = $('bannerNaoAutenticado');
+        if (banner) banner.style.display = (admin && !adminAutenticado) ? 'block' : 'none';
     }
 
     // ---------- Criar ----------
@@ -692,6 +713,53 @@
         }).catch(function () { /* servidor indisponível: mantém estado vazio */ });
     }
 
+    // ---------- Modal Alterar Senha ----------
+    function abrirModalAlterarSenha() {
+        $('senhaAtual').value = '';
+        $('senhaNova').value = '';
+        $('senhaConfirmar').value = '';
+        abrirModal('modalAlterarSenha');
+    }
+
+    function alterarSenha() {
+        var atual = $('senhaAtual').value;
+        var nova = $('senhaNova').value;
+        var confirmar = $('senhaConfirmar').value;
+
+        if (!atual || !nova || !confirmar) {
+            mostrarToast('Preencha todos os campos.', 'erro');
+            return;
+        }
+        if (nova.length < 6) {
+            mostrarToast('A nova senha deve ter pelo menos 6 caracteres.', 'erro');
+            return;
+        }
+        if (nova !== confirmar) {
+            mostrarToast('As senhas novas não coincidem.', 'erro');
+            return;
+        }
+
+        fetch('/admin/alterar-senha', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                senha_atual: atual,
+                senha_nova: nova,
+                confirmar_nova: confirmar
+            })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data.erro) {
+                mostrarToast(data.erro, 'erro');
+                return;
+            }
+            fecharModal('modalAlterarSenha');
+            mostrarToast('Senha alterada! Faça login novamente.', 'ok');
+            setTimeout(function () {
+                window.location.href = '/admin/login';
+            }, 1500);
+        });
+    }
+
     // ---------- Vinculação ----------
     function bind(id, evt, fn) {
         var el = $(id);
@@ -725,6 +793,7 @@
             liberarNumero(numeroDetalhe);
         });
         bind('btnDetTrocar', 'click', trocarComprador);
+        bind('btnConfirmarAlterarSenha', 'click', alterarSenha);
         bind('buscaNumero', 'input', filtrarNumeros);
         bind('selectComprador', 'change', toggleNovoCompradorInline);
         bind('sortRifa', 'change', function () {
@@ -794,6 +863,7 @@
     window.abrirModalNovaRifa = abrirModalNovaRifa;
     window.abrirModalCadastrarComprador = abrirModalCadastrarComprador;
     window.abrirModalEditar = abrirModalEditar;
+    window.abrirModalAlterarSenha = abrirModalAlterarSenha;
     window.fecharModal = fecharModal;
     window.criarNovaRifa = criarNovaRifa;
     window.salvarEdicao = salvarEdicao;

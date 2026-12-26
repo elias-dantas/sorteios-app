@@ -23,6 +23,30 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 \---
 
+## [1.5.0] - 2026-12-27
+
+### Adicionado
+- Endpoint público `GET /rifa/auth/status` para verificar autenticação
+- Frontend oculta botões de ação administrativa quando usuário não está autenticado
+- Banner "🔒 Faça login para gerenciar" aparece na visão administrativa sem login
+- Modal de alteração de senha com validação completa (senha atual, nova, confirmação)
+- Endpoint `POST /admin/alterar-senha` protegido por autenticação
+- Armazenamento do hash da senha em `data/.admin_hash` (precedência sobre variável de ambiente)
+- Botão "🔑 Alterar Senha" no header quando admin está logado
+- Redirecionamento automático para login após alterar senha
+- 6 novos testes de autenticação e alteração de senha (69 testes no total)
+
+### Corrigido
+- Interface administrativa visível sem login (agora oculta corretamente)
+- Falta de mecanismo para alterar senha após primeiro acesso
+
+### Segurança
+- Hash da senha persistido em arquivo local (não apenas em variável de ambiente)
+- Validação de senha mínima (6 caracteres) na alteração
+- Confirmação de senha nova para evitar erros de digitação
+
+---
+
 ## [1.4.0] - 2026-12-27
 
 ### Adicionado

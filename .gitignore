@@ -91,3 +91,4 @@ data/*.bak
 
 # Variáveis de ambiente (contém senhas)
 .env
+data/.admin_hash

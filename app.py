@@ -23,9 +23,27 @@ migrar()
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", secrets.token_hex(32))
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=24)
 
-# Senha do admin: hash SHA-256 de RIFA_ADMIN_SENHA (fallback: admin123)
-_ADMIN_SENHA_PLAIN = os.environ.get("RIFA_ADMIN_SENHA", "admin123")
-ADMIN_HASH = hashlib.sha256(_ADMIN_SENHA_PLAIN.encode("utf-8")).hexdigest()
+# Caminho do arquivo de hash da senha (precedência sobre variável de ambiente)
+ADMIN_HASH_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", ".admin_hash")
+
+
+def _ler_admin_hash():
+    """Lê o hash admin do arquivo (se existir) ou da variável de ambiente"""
+    if os.path.exists(ADMIN_HASH_PATH):
+        with open(ADMIN_HASH_PATH, "r") as f:
+            return f.read().strip()
+    senha_padrao = os.environ.get("RIFA_ADMIN_SENHA", "admin123")
+    return hashlib.sha256(senha_padrao.encode("utf-8")).hexdigest()
+
+
+def _salvar_admin_hash(hash_senha):
+    """Salva o hash da senha no arquivo de configuração"""
+    os.makedirs(os.path.dirname(ADMIN_HASH_PATH), exist_ok=True)
+    with open(ADMIN_HASH_PATH, "w") as f:
+        f.write(hash_senha)
+
+
+ADMIN_HASH = _ler_admin_hash()
 
 
 def _hash_senha(senha):
@@ -149,6 +167,39 @@ def admin_logout():
     session.pop("admin_autenticado", None)
     flash("Sessão encerrada.", "ok")
     return redirect(url_for("index"))
+
+
+@app.route("/admin/alterar-senha", methods=["POST"])
+@login_required
+def admin_alterar_senha():
+    """Permite ao admin alterar a senha"""
+    global ADMIN_HASH
+    try:
+        dados = request.json
+        senha_atual = dados.get("senha_atual", "")
+        senha_nova = dados.get("senha_nova", "")
+        confirmar_nova = dados.get("confirmar_nova", "")
+
+        if not senha_atual or not senha_nova or not confirmar_nova:
+            return jsonify({"erro": "Todos os campos são obrigatórios"}), 400
+
+        if _hash_senha(senha_atual) != ADMIN_HASH:
+            return jsonify({"erro": "Senha atual incorreta"}), 400
+
+        if senha_nova != confirmar_nova:
+            return jsonify({"erro": "As senhas novas não coincidem"}), 400
+
+        if len(senha_nova) < 6:
+            return jsonify({"erro": "A nova senha deve ter pelo menos 6 caracteres"}), 400
+
+        # Salva o novo hash
+        novo_hash = _hash_senha(senha_nova)
+        _salvar_admin_hash(novo_hash)
+        ADMIN_HASH = novo_hash
+
+        return jsonify({"sucesso": True, "mensagem": "Senha alterada com sucesso"})
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
 
 
 # ========== ROTAS PRINCIPAIS ==========
@@ -405,6 +456,12 @@ def api_version():
 # ============================================================
 #  SISTEMA DE RIFA - ROTAS (SQLite + Autenticação)
 # ============================================================
+
+
+@app.route("/rifa/auth/status", methods=["GET"])
+def rifa_auth_status():
+    """Retorna o status de autenticação (público, para o frontend)"""
+    return jsonify({"sucesso": True, "autenticado": session.get("admin_autenticado", False)})
 
 
 @app.route("/rifa/estado", methods=["GET"])
@@ -831,5 +888,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     print(f"\n🎲 Sistema de Sorteios v{get_version()}")
     print(f"📁 Banco de dados: {db_models.DB_PATH}")
-    print("🔐 Senha admin padrão: admin123 (altere via RIFA_ADMIN_SENHA)")
+    print("🔐 Senha admin padrão: admin123 (altere via RIFA_ADMIN_SENHA ou na interface)")
     app.run(host="0.0.0.0", port=port, debug=False)

@@ -23,6 +23,22 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 \---
 
+## [1.5.1] - 2026-12-27
+
+### Corrigido
+- Interface administrativa da Rifa ficava exposta sem login (botões "Criar Nova Rifa",
+  toggle de visão e controles do estado vazio permaneciam visíveis)
+- Banner de login agora aparece em ambos os estados (com e sem rifa ativa)
+- Usuário não autenticado é forçado à visão de sorteio (somente-leitura)
+- Histórico de rifas não mostra botão de exclusão para não autenticados
+- Demonstração de dados só é semeada quando o admin está autenticado
+
+### Segurança
+- `mudarVisaoRifa()` ignorado para não autenticados (não permite trocar para admin)
+- Clique nos números da grade só abre modal de venda quando autenticado
+
+---
+
 ## [1.5.0] - 2026-12-27
 
 ### Adicionado

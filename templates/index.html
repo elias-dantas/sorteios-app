@@ -212,9 +212,18 @@
 
             <!-- ========== FORMULÁRIO RIFA ========== -->
             <div id="form-rifa" class="form-container">
-                <div class="rifa-visao-toggle">
-                    <button class="btn-visao active" id="btnVisaoAdmin" type="button">👁️ Visão Administrativa</button>
-                    <button class="btn-visao" id="btnVisaoSorteio" type="button">🎯 Visão de Sorteio</button>
+                <!-- Seletor de Visão (oculto quando não autenticado) -->
+                <div id="rifaToggleWrap">
+                    <div class="rifa-visao-toggle">
+                        <button class="btn-visao active" id="btnVisaoAdmin" type="button">👁️ Visão Administrativa</button>
+                        <button class="btn-visao" id="btnVisaoSorteio" type="button">🎯 Visão de Sorteio</button>
+                    </div>
+                </div>
+
+                <!-- Banner de login (visível quando não autenticado, em ambos os estados) -->
+                <div id="bannerLoginTopo" class="alerta-financeiro" style="display:none;">
+                    🔒 <span>Você está no modo somente‑leitura. Faça login para criar rifas, vender números e sortear.</span>
+                    <a href="/admin/login" style="margin-left:10px;color:var(--accent);font-weight:700;">Fazer login →</a>
                 </div>
 
                 <div id="demoChip" class="alerta-financeiro ok" style="display:none;">
@@ -232,7 +241,7 @@
                     <div id="emptySorteio" style="display: none;">
                         <div class="rifa-empty-icon">🎯</div>
                         <h3>Visão de Sorteio</h3>
-                        <p>Não há rifa ativa para sortear. Crie uma rifa na visão administrativa.</p>
+                        <p>Não há rifa ativa para sortear.</p>
                         <button class="btn-rifa-acao" id="btnVoltarAdmin" type="button">👁️ Ir para Administração</button>
                     </div>
                 </div>
@@ -254,12 +263,6 @@
                             <button class="btn-rifa-acao btn-danger" id="btnExcluirRifa" type="button">🗑️ Excluir</button>
                             <button class="btn-rifa-acao btn-cancelar" id="btnEncerrarRifa" type="button">🔒 Encerrar</button>
                         </div>
-                    </div>
-
-                    <!-- Banner de bloqueio para usuários não autenticados -->
-                    <div id="bannerNaoAutenticado" class="alerta-financeiro" style="display:none;">
-                        🔒 <span>Faça login para gerenciar a rifa (criar, vender, sortear).</span>
-                        <a href="/admin/login" style="margin-left:10px;color:var(--accent);font-weight:700;">Fazer login →</a>
                     </div>
 
                     <div id="cartaoDataSorteio" class="financeiro-card" style="display:none;margin-bottom:16px;">

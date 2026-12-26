@@ -78,7 +78,10 @@
     // ---------- Autenticação ----------
     function verificarAutenticacao() {
         return fetch('/rifa/auth/status').then(function (r) { return r.json(); }).then(function (data) {
-            adminAutenticado = data.autenticado;
+            adminAutenticado = !!data.autenticado;
+            aplicarVisao();
+        }).catch(function () {
+            adminAutenticado = false;
             aplicarVisao();
         });
     }
@@ -116,35 +119,33 @@
     }
 
     function renderRifa() {
-        verificarAutenticacao().then(function () {
-            var sem = $('rifa-sem-ativa'), com = $('rifa-com-ativa'), hist = $('rifaHistorico');
-            var chip = $('demoChip');
-            if (chip) chip.style.display = ehDemo(rifaAtiva) ? 'block' : 'none';
+        var sem = $('rifa-sem-ativa'), com = $('rifa-com-ativa'), hist = $('rifaHistorico');
+        var chip = $('demoChip');
+        if (chip) chip.style.display = (adminAutenticado && ehDemo(rifaAtiva)) ? 'block' : 'none';
 
-            if (!rifaAtiva) {
-                if (sem) sem.style.display = 'block';
-                if (com) com.style.display = 'none';
-            } else {
-                if (sem) sem.style.display = 'none';
-                if (com) com.style.display = 'block';
-                $('rifaNome').textContent = rifaAtiva.nome;
-                $('rifaDescricao').textContent = rifaAtiva.descricao || 'Sem descrição';
-                $('rifaDataCriacao').textContent = formatarDataISO(rifaAtiva.data_criacao);
-                $('rifaDataFim').textContent = formatarDataISO(rifaAtiva.data_fim_vendas);
-                $('rifaDataSorteio').textContent = formatarDataISO(rifaAtiva.data_sorteio);
-                var dest = $('rifaDataSorteioDestaque');
-                if (dest) dest.textContent = formatarDataISO(rifaAtiva.data_sorteio);
-                renderFinanceiro();
-                renderGrid();
-                atualizarContador();
-                preencherSelectCompradores();
-                if (rifaAtiva.vencedor) exibirVencedor(rifaAtiva.vencedor);
-                else { var r = $('resultadoSorteioRifa'); if (r) r.style.display = 'none'; }
-            }
-            renderHistorico();
-            if (hist) hist.style.display = historicoRifas.length ? 'block' : 'none';
-            aplicarVisao();
-        });
+        if (!rifaAtiva) {
+            if (sem) sem.style.display = 'block';
+            if (com) com.style.display = 'none';
+        } else {
+            if (sem) sem.style.display = 'none';
+            if (com) com.style.display = 'block';
+            $('rifaNome').textContent = rifaAtiva.nome;
+            $('rifaDescricao').textContent = rifaAtiva.descricao || 'Sem descrição';
+            $('rifaDataCriacao').textContent = formatarDataISO(rifaAtiva.data_criacao);
+            $('rifaDataFim').textContent = formatarDataISO(rifaAtiva.data_fim_vendas);
+            $('rifaDataSorteio').textContent = formatarDataISO(rifaAtiva.data_sorteio);
+            var dest = $('rifaDataSorteioDestaque');
+            if (dest) dest.textContent = formatarDataISO(rifaAtiva.data_sorteio);
+            renderFinanceiro();
+            renderGrid();
+            atualizarContador();
+            preencherSelectCompradores();
+            if (rifaAtiva.vencedor) exibirVencedor(rifaAtiva.vencedor);
+            else { var r = $('resultadoSorteioRifa'); if (r) r.style.display = 'none'; }
+        }
+        renderHistorico();
+        if (hist) hist.style.display = historicoRifas.length ? 'block' : 'none';
+        aplicarVisao();
     }
 
     function renderFinanceiro() {
@@ -254,6 +255,7 @@
 
     // ---------- Visões ----------
     function mudarVisaoRifa(v) {
+        if (!adminAutenticado) return; // somente-leitura para não autenticados
         visaoRifa = v;
         var a = $('btnVisaoAdmin'), s = $('btnVisaoSorteio');
         if (a) a.classList.toggle('active', v === 'admin');
@@ -262,10 +264,34 @@
     }
 
     function aplicarVisao() {
-        var admin = visaoRifa === 'admin';
+        var aut = adminAutenticado;
+
+        // Sem login: força visão de sorteio e oculta o toggle
+        if (!aut) {
+            visaoRifa = 'sorteio';
+        }
+        var admin = (visaoRifa === 'admin') && aut;
+
+        // Toggle de visão
+        var tw = $('rifaToggleWrap');
+        if (tw) tw.style.display = aut ? 'block' : 'none';
+
+        // Banner de login (topo, ambos os estados)
+        var bt = $('bannerLoginTopo');
+        if (bt) bt.style.display = aut ? 'none' : 'block';
+
+        // Estados vazios
         var ea = $('emptyAdmin'), es = $('emptySorteio');
         if (ea) ea.style.display = admin ? 'block' : 'none';
         if (es) es.style.display = admin ? 'none' : 'block';
+
+        // Botões administrativos do estado vazio
+        var bce = $('btnCriarRifaEmpty');
+        if (bce) bce.style.display = aut ? 'inline-block' : 'none';
+        var bva = $('btnVoltarAdmin');
+        if (bva) bva.style.display = aut ? 'inline-block' : 'none';
+
+        // Painel financeiro / toolbar / contador
         var fin = $('painelFinanceiro'), al = $('alertaFinanceiro');
         var tb = document.querySelector('.rifa-toolbar'), bc = $('btnCadastrarComprador');
         var chip = $('demoChip'), cartao = $('cartaoDataSorteio');
@@ -281,15 +307,11 @@
         if (bn) bn.style.display = admin ? 'inline-block' : 'none';
         if (bc2) bc2.style.display = admin ? 'inline-block' : 'none';
 
-        // Oculta botões de ação se não autenticado
+        // Oculta TODOS os botões administrativos quando não autenticado
         var botoesAcao = document.querySelectorAll('.rifa-acoes-header .btn-rifa-acao, .rifa-acoes-footer .btn-rifa-acao');
         botoesAcao.forEach(function (btn) {
-            btn.style.display = adminAutenticado ? '' : 'none';
+            btn.style.display = aut ? '' : 'none';
         });
-
-        // Mostra banner de bloqueio se não autenticado
-        var banner = $('bannerNaoAutenticado');
-        if (banner) banner.style.display = (admin && !adminAutenticado) ? 'block' : 'none';
     }
 
     // ---------- Criar ----------
@@ -619,12 +641,16 @@
                 ' • ' + (r.total_vendidos || 0) + ' vendidos • ' + moedaBR.format(r.total_arrecadado || 0);
             var n3 = document.createElement('span'); n3.className = 'hi-vencedor'; n3.textContent = venc;
             info.appendChild(n1); info.appendChild(n2); info.appendChild(n3);
-            var btn = document.createElement('button');
-            btn.className = 'btn-rifa-acao btn-danger';
-            btn.type = 'button';
-            btn.dataset.excluir = r.id;
-            btn.textContent = '🗑️';
-            item.appendChild(info); item.appendChild(btn);
+            if (adminAutenticado) {
+                var btn = document.createElement('button');
+                btn.className = 'btn-rifa-acao btn-danger';
+                btn.type = 'button';
+                btn.dataset.excluir = r.id;
+                btn.textContent = '🗑️';
+                item.appendChild(info); item.appendChild(btn);
+            } else {
+                item.appendChild(info);
+            }
             lista.appendChild(item);
         });
     }
@@ -668,8 +694,9 @@
         });
     }
 
-    // ---------- Demonstração inicial ----------
+    // ---------- Demonstração inicial (somente admin) ----------
     function semearDemonstracao() {
+        if (!adminAutenticado) return Promise.resolve();
         if (localStorage.getItem('rifaDemoSeed')) return Promise.resolve();
         localStorage.setItem('rifaDemoSeed', '1');
         if (rifaAtiva || historicoRifas.length) return Promise.resolve();
@@ -820,7 +847,7 @@
         if (grid) {
             grid.addEventListener('click', function (e) {
                 var cell = e.target.closest('.rifa-numero');
-                if (!cell || !rifaAtiva || visaoRifa !== 'admin') return;
+                if (!cell || !rifaAtiva || !adminAutenticado || visaoRifa !== 'admin') return;
                 var n = parseInt(cell.dataset.numero, 10);
                 if ((rifaAtiva.numeros || {})[String(n)]) abrirDetalhe(n);
                 else {
@@ -855,7 +882,10 @@
             };
         }
 
-        carregarRifa().then(semearDemonstracao);
+        // Verifica autenticação antes de renderizar (evita flash da UI admin)
+        verificarAutenticacao().then(function () {
+            carregarRifa().then(semearDemonstracao);
+        });
     }
 
     // ---------- Globais (compatibilidade com onclick inline) ----------

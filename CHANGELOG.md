@@ -23,6 +23,34 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 \---
 
+## [1.4.0] - 2026-12-27
+
+### Adicionado
+- Migração do sistema de Rifa de JSON para SQLite (`data/rifas.db`)
+- Módulo `db/` com schema relacional (rifas, compradores, numeros_vendidos, vencedores, config)
+- Transações ACID via context manager `get_db()` (resolve condição de corrida do JSON)
+- Migração automática `data/rifas.json` → `data/rifas.db` na inicialização (backup `.bak`)
+- Autenticação administrativa por sessão (SHA-256) para as rotas de gestão da rifa
+- Decorator `@login_required` protegendo criar/editar/excluir/vender/liberar/sortear/encerrar
+- Página de login `/admin/login` e logout `/admin/logout`
+- Senha configurável via variável de ambiente `RIFA_ADMIN_SENHA` (padrão `admin123`)
+- Visão de sorteio (`GET /rifa/estado`) mantida pública, sem login
+- Frontend redireciona para o login ao receber HTTP 401
+- Arquivo `.env.example` documentando as variáveis de ambiente
+- 4 novos testes de autenticação (63 testes no total)
+
+### Corrigido
+- Colisão de ID de rifa em criação rápida (adicionado sufixo aleatório ao ID)
+- `total_vendidos`/`total_arrecadado` retornando 0 no encerramento (totais calculados no commit)
+- Imports não utilizados e f-string sem placeholder (lint flake8)
+
+### Alterado
+- `tests/conftest.py` usa banco temporário isolado por teste (fixture `db_temp`)
+- Nova fixture `client_admin` para testes de rotas protegidas
+- `.gitignore` passa a ignorar `data/*.db*` e `.env`
+
+---
+
 ## [1.3.1] - 2026-12-26
 
 ### Adicionado

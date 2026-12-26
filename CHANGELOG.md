@@ -23,6 +23,28 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 \---
 
+## [1.3.1] - 2026-12-26
+
+### Adicionado
+- Suite de testes do sistema de Rifa (28 novos testes em `tests/test_rifas.py`)
+- Testes de criação, edição, venda, liberação, sorteio, encerramento e exclusão
+- Testes de validações (intervalo, comprador, duplicidade)
+- Testes de anonimização de nome e telefone
+- Fixture `rifa_temp_dir` no conftest para isolar testes (não polui `data/rifas.json`)
+- Configuração de linting: `black` (formatação) + `flake8` (estilo)
+- Arquivos de configuração: `pyproject.toml`, `.flake8`
+- Job de lint no CI/CD (executa antes dos testes)
+
+### Corrigido
+- `except:` genérico em `app.py` → `except (FileNotFoundError, OSError):`
+- Mínimo de asteriscos na anonimização de sobrenome (3 → 4) para atender especificação
+- Imports não utilizados em `app.py`, `models.py` e arquivos de teste
+- Linhas em branco com espaços em `scripts/bump_version.py`
+- f-strings sem placeholder em `scripts/bump_version.py`
+- Imports fora do topo em `tests/conftest.py` (adicionado `# noqa: E402`)
+
+---
+
 ## [1.3.0] - 2026-12-26
 
 ### Adicionado

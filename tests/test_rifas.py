@@ -2,6 +2,14 @@
 Testes do sistema de Rifa - rotas, validações e lógica de negócio
 """
 
+
+def _admin(client):
+    """Autentica o cliente como admin (shortcut para testes)"""
+    with client.session_transaction() as sess:
+        sess["admin_autenticado"] = True
+    return client
+
+
 # ============================================================
 #  ESTADO E CRIAÇÃO
 # ============================================================
@@ -38,6 +46,7 @@ class TestRifaCriar:
         return base
 
     def test_criar_rifa_sucesso(self, client):
+        _admin(client)
         resp = client.post("/rifa/criar", json=self._payload())
         assert resp.status_code == 200
         data = resp.get_json()
@@ -46,22 +55,27 @@ class TestRifaCriar:
         assert data["rifa"]["status"] == "ativa"
 
     def test_criar_rifa_sem_nome(self, client):
+        _admin(client)
         resp = client.post("/rifa/criar", json=self._payload(nome=""))
         assert resp.status_code == 400
 
     def test_criar_rifa_minimo_maior_que_maximo(self, client):
+        _admin(client)
         resp = client.post("/rifa/criar", json=self._payload(minimo=100, maximo=10))
         assert resp.status_code == 400
 
     def test_criar_rifa_preco_zero(self, client):
+        _admin(client)
         resp = client.post("/rifa/criar", json=self._payload(preco_unitario=0))
         assert resp.status_code == 400
 
     def test_criar_rifa_custo_negativo(self, client):
+        _admin(client)
         resp = client.post("/rifa/criar", json=self._payload(custo_item=-10))
         assert resp.status_code == 400
 
     def test_criar_segunda_rifa_encerra_primeira(self, client):
+        _admin(client)
         client.post("/rifa/criar", json=self._payload(nome="Rifa 1"))
         resp = client.post("/rifa/criar", json=self._payload(nome="Rifa 2"))
         assert resp.status_code == 200
@@ -82,6 +96,7 @@ class TestRifaEditar:
     """Testes de edição de rifa"""
 
     def _criar(self, client):
+        _admin(client)
         return client.post(
             "/rifa/criar",
             json={
@@ -98,29 +113,32 @@ class TestRifaEditar:
 
     def test_editar_nome(self, client):
         self._criar(client)
+        _admin(client)
         resp = client.post("/rifa/editar", json={"nome": "Rifa Renomeada"})
         assert resp.status_code == 200
         assert client.get("/rifa/estado").get_json()["rifa_ativa"]["nome"] == "Rifa Renomeada"
 
     def test_editar_data_sorteio(self, client):
         self._criar(client)
+        _admin(client)
         resp = client.post("/rifa/editar", json={"data_sorteio": "2027-02-01"})
         assert resp.status_code == 200
         assert client.get("/rifa/estado").get_json()["rifa_ativa"]["data_sorteio"] == "2027-02-01"
 
     def test_editar_sem_rifa_ativa(self, client):
+        _admin(client)
         resp = client.post("/rifa/editar", json={"nome": "X"})
         assert resp.status_code == 400
 
     def test_editar_intervalo_que_exclui_vendidos(self, client):
         self._criar(client)
-        # Vende o número 50
+        _admin(client)
         cid = client.post(
             "/rifa/cadastrar-comprador", json={"nome": "João", "telefone": "11999999999"}
         ).get_json()["comprador_id"]
         client.post("/rifa/vender", json={"numero": 50, "comprador_id": cid})
 
-        # Tenta reduzir o máximo para 40 (exclui o 50 vendido)
+        _admin(client)
         resp = client.post("/rifa/editar", json={"maximo": 40})
         assert resp.status_code == 400
 
@@ -134,6 +152,7 @@ class TestRifaCompradores:
     """Testes de cadastro de compradores"""
 
     def _criar_rifa(self, client):
+        _admin(client)
         client.post(
             "/rifa/criar",
             json={
@@ -150,6 +169,7 @@ class TestRifaCompradores:
 
     def test_cadastrar_comprador(self, client):
         self._criar_rifa(client)
+        _admin(client)
         resp = client.post(
             "/rifa/cadastrar-comprador",
             json={"nome": "Maria Silva", "telefone": "11988887777", "email": "m@x.com"},
@@ -161,6 +181,7 @@ class TestRifaCompradores:
 
     def test_cadastrar_sem_nome(self, client):
         self._criar_rifa(client)
+        _admin(client)
         resp = client.post(
             "/rifa/cadastrar-comprador", json={"nome": "", "telefone": "11988887777"}
         )
@@ -168,12 +189,15 @@ class TestRifaCompradores:
 
     def test_cadastrar_sem_telefone(self, client):
         self._criar_rifa(client)
+        _admin(client)
         resp = client.post("/rifa/cadastrar-comprador", json={"nome": "João", "telefone": ""})
         assert resp.status_code == 400
 
     def test_listar_compradores(self, client):
         self._criar_rifa(client)
+        _admin(client)
         client.post("/rifa/cadastrar-comprador", json={"nome": "A", "telefone": "11111111111"})
+        _admin(client)
         client.post("/rifa/cadastrar-comprador", json={"nome": "B", "telefone": "22222222222"})
         resp = client.get("/rifa/compradores").get_json()
         assert len(resp["compradores"]) == 2
@@ -188,6 +212,7 @@ class TestRifaVender:
     """Testes de venda e liberação de números"""
 
     def _setup(self, client):
+        _admin(client)
         client.post(
             "/rifa/criar",
             json={
@@ -201,6 +226,7 @@ class TestRifaVender:
                 "data_sorteio": "2027-01-05",
             },
         )
+        _admin(client)
         cid = client.post(
             "/rifa/cadastrar-comprador", json={"nome": "X", "telefone": "11111111111"}
         ).get_json()["comprador_id"]
@@ -208,33 +234,40 @@ class TestRifaVender:
 
     def test_vender_numero(self, client):
         cid = self._setup(client)
+        _admin(client)
         resp = client.post("/rifa/vender", json={"numero": 42, "comprador_id": cid})
         assert resp.status_code == 200
         assert resp.get_json()["numero"] == 42
 
     def test_vender_fora_do_intervalo(self, client):
         cid = self._setup(client)
+        _admin(client)
         resp = client.post("/rifa/vender", json={"numero": 999, "comprador_id": cid})
         assert resp.status_code == 400
 
     def test_vender_numero_duplicado(self, client):
         cid = self._setup(client)
+        _admin(client)
         client.post("/rifa/vender", json={"numero": 7, "comprador_id": cid})
+        _admin(client)
         resp = client.post("/rifa/vender", json={"numero": 7, "comprador_id": cid})
         assert resp.status_code == 400
 
     def test_liberar_numero(self, client):
         cid = self._setup(client)
+        _admin(client)
         client.post("/rifa/vender", json={"numero": 10, "comprador_id": cid})
+        _admin(client)
         resp = client.post("/rifa/liberar", json={"numero": 10})
         assert resp.status_code == 200
 
-        # Tenta vender o mesmo número novamente
+        _admin(client)
         resp2 = client.post("/rifa/vender", json={"numero": 10, "comprador_id": cid})
         assert resp2.status_code == 200
 
     def test_liberar_numero_nao_vendido(self, client):
         self._setup(client)
+        _admin(client)
         resp = client.post("/rifa/liberar", json={"numero": 99})
         assert resp.status_code == 400
 
@@ -248,6 +281,7 @@ class TestRifaSortear:
     """Testes do sorteio de vencedor"""
 
     def _setup_com_vendas(self, client):
+        _admin(client)
         client.post(
             "/rifa/criar",
             json={
@@ -261,15 +295,18 @@ class TestRifaSortear:
                 "data_sorteio": "2027-01-05",
             },
         )
+        _admin(client)
         cid = client.post(
             "/rifa/cadastrar-comprador",
             json={"nome": "João Carlos Silva", "telefone": "11999999999"},
         ).get_json()["comprador_id"]
         for n in [5, 12, 27, 42, 88]:
+            _admin(client)
             client.post("/rifa/vender", json={"numero": n, "comprador_id": cid})
 
     def test_sortear_vencedor(self, client):
         self._setup_com_vendas(client)
+        _admin(client)
         resp = client.post("/rifa/sortear")
         assert resp.status_code == 200
         v = resp.get_json()["vencedor"]
@@ -278,6 +315,7 @@ class TestRifaSortear:
         assert "xxxx" in v["telefone_exibido"]
 
     def test_sortear_sem_vendas(self, client):
+        _admin(client)
         client.post(
             "/rifa/criar",
             json={
@@ -291,12 +329,14 @@ class TestRifaSortear:
                 "data_sorteio": "2027-01-05",
             },
         )
+        _admin(client)
         resp = client.post("/rifa/sortear")
         assert resp.status_code == 400
 
     def test_anonimizacao_nome_completo(self, client):
         """'João Carlos Silva' deve virar algo como 'João C. S****a'"""
         self._setup_com_vendas(client)
+        _admin(client)
         v = client.post("/rifa/sortear").get_json()["vencedor"]
         nome = v["nome_exibido"]
         assert "João" in nome
@@ -304,6 +344,7 @@ class TestRifaSortear:
 
     def test_anonimizacao_telefone(self, client):
         self._setup_com_vendas(client)
+        _admin(client)
         v = client.post("/rifa/sortear").get_json()["vencedor"]
         tel = v["telefone_exibido"]
         assert "xxxx" in tel
@@ -319,6 +360,7 @@ class TestRifaEncerrar:
     """Testes de encerramento e histórico"""
 
     def _criar_com_venda(self, client):
+        _admin(client)
         client.post(
             "/rifa/criar",
             json={
@@ -332,14 +374,17 @@ class TestRifaEncerrar:
                 "data_sorteio": "2027-01-05",
             },
         )
+        _admin(client)
         cid = client.post(
             "/rifa/cadastrar-comprador", json={"nome": "A", "telefone": "11111111111"}
         ).get_json()["comprador_id"]
         for n in [1, 2, 3]:
+            _admin(client)
             client.post("/rifa/vender", json={"numero": n, "comprador_id": cid})
 
     def test_encerrar_move_para_historico(self, client):
         self._criar_com_venda(client)
+        _admin(client)
         resp = client.post("/rifa/encerrar")
         assert resp.status_code == 200
         data = resp.get_json()
@@ -352,21 +397,65 @@ class TestRifaEncerrar:
 
     def test_excluir_rifa_ativa(self, client):
         self._criar_com_venda(client)
+        _admin(client)
         resp = client.delete("/rifa/excluir")
         assert resp.status_code == 200
         assert client.get("/rifa/estado").get_json()["rifa_ativa"] is None
 
     def test_restaurar_rifa_excluida(self, client):
         self._criar_com_venda(client)
+        _admin(client)
         excluida = client.delete("/rifa/excluir").get_json()["rifa"]
+        _admin(client)
         resp = client.post("/rifa/restaurar", json=excluida)
         assert resp.status_code == 200
         assert client.get("/rifa/estado").get_json()["rifa_ativa"] is not None
 
     def test_excluir_do_historico(self, client):
         self._criar_com_venda(client)
+        _admin(client)
         client.post("/rifa/encerrar")
         hid = client.get("/rifa/estado").get_json()["historico"][0]["id"]
-        resp = client.delete(f"/rifa/excluir-historico/{hid}")
+        _admin(client)
+        resp = client.delete("/rifa/excluir-historico/" + hid)
         assert resp.status_code == 200
         assert len(client.get("/rifa/estado").get_json()["historico"]) == 0
+
+
+# ============================================================
+#  AUTENTICAÇÃO
+# ============================================================
+
+
+class TestAutenticacao:
+    """Testes de autenticação das rotas de rifa"""
+
+    def test_criar_rifa_sem_autenticacao(self, client):
+        """Rotas POST de rifa devem retornar 401 sem autenticação"""
+        resp = client.post(
+            "/rifa/criar",
+            json={
+                "nome": "X",
+                "descricao": "D",
+                "custo_item": 10,
+                "preco_unitario": 5,
+                "minimo": 1,
+                "maximo": 100,
+                "data_fim_vendas": "2026-12-31",
+                "data_sorteio": "2027-01-05",
+            },
+        )
+        assert resp.status_code == 401
+
+    def test_estado_rifa_publico(self, client):
+        """GET /rifa/estado deve ser público"""
+        resp = client.get("/rifa/estado")
+        assert resp.status_code == 200
+
+    def test_login_sucesso(self, client):
+        resp = client.post("/admin/login", data={"senha": "admin123"})
+        assert resp.status_code == 302
+
+    def test_login_senha_errada(self, client):
+        resp = client.post("/admin/login", data={"senha": "errada"})
+        assert resp.status_code == 200

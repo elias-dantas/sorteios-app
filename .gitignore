@@ -79,3 +79,15 @@ dmypy.json
 
 # Dados da aplicação
 data/rifas.json
+
+# Banco de dados SQLite
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Backup de migração
+data/*.bak
+
+# Variáveis de ambiente (contém senhas)
+.env

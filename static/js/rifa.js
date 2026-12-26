@@ -1,7 +1,7 @@
 // ============================================================
 //  RIFA — lógica de frontend
-//  CRUD completo (criar, editar, excluir, encerrar) com desfazer,
-//  atualizações otimistas, detail drawer, busca/filtro/ordenação.
+//  Vinculação dupla (id + globais) imune a cache/HTML antigo,
+//  atualizações otimistas com rollback e desfazer.
 // ============================================================
 (function () {
     'use strict';
@@ -65,7 +65,13 @@
     function apiRifa(url, metodo, corpo) {
         var opts = { method: metodo || 'GET', headers: { 'Content-Type': 'application/json' } };
         if (corpo) opts.body = JSON.stringify(corpo);
-        return fetch(url, opts).then(function (r) { return r.json(); });
+        return fetch(url, opts).then(function (r) {
+            if (r.status === 401) {
+                window.location.href = '/admin/login?proxima=' + encodeURIComponent(window.location.href);
+                return { erro: 'Autenticação necessária' };
+            }
+            return r.json();
+        });
     }
 
     // ---------- Modais ----------
@@ -325,7 +331,6 @@
             data_fim_vendas: $('editDataFim').value,
             data_sorteio: $('editDataSorteio').value
         };
-        // otimista
         rifaAtiva.nome = corpo.nome;
         rifaAtiva.descricao = corpo.descricao;
         rifaAtiva.custo_item = corpo.custo_item;

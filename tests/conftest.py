@@ -4,14 +4,14 @@ Fixtures compartilhadas para os testes
 
 import os
 import sys
-import json
 import tempfile
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import app as app_module  # noqa: E402
 from app import app  # noqa: E402
+import db  # noqa: E402
+import db.models  # noqa: E402
 
 
 @pytest.fixture
@@ -30,15 +30,32 @@ def app_context():
 
 
 @pytest.fixture(autouse=True)
-def rifa_temp_dir(monkeypatch):
+def db_temp(monkeypatch):
     """
-    Redireciona DATA_RIFAS_PATH para um arquivo temporário
-    durante os testes, evitando poluir o JSON real.
+    Cria um banco de dados temporário para cada teste,
+    evitando poluir o banco real.
     """
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        tmp_path = os.path.join(tmp_dir, "rifas.json")
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump({"rifa_ativa": None, "historico": []}, f)
+    temp_db = tempfile.NamedTemporaryFile(delete=False, suffix=".db")
+    temp_db_path = temp_db.name
+    temp_db.close()
 
-        monkeypatch.setattr(app_module, "DATA_RIFAS_PATH", tmp_path)
-        yield tmp_path
+    db.init_db(temp_db_path)
+    monkeypatch.setattr(db, "DB_PATH", temp_db_path)
+
+    yield temp_db_path
+
+    try:
+        os.unlink(temp_db_path)
+    except OSError:
+        pass
+
+
+@pytest.fixture
+def client_admin(client):
+    """
+    Cliente autenticado como admin (para testes de rotas protegidas).
+    Simula login definindo a session diretamente.
+    """
+    with client.session_transaction() as sess:
+        sess["admin_autenticado"] = True
+    return client

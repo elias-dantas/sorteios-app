@@ -31,6 +31,18 @@
             <header>
                 <h1><span class="emoji-titulo" style="-webkit-text-fill-color:initial;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">🎲</span> Sistema de Sorteios</h1>
                 <p>Escolha o tipo de sorteio e configure os parâmetros</p>
+                {% if admin_autenticado %}
+                    <div style="margin-top:10px;text-align:center;">
+                        <span style="color:#38a169;font-size:0.85em;">🔓 Modo Admin</span>
+                        <form method="POST" action="{{ url_for('admin_logout') }}" style="display:inline;margin-left:10px;">
+                            <button type="submit" style="background:transparent;border:1px solid var(--border-color);color:var(--text-secondary);padding:4px 12px;border-radius:8px;cursor:pointer;font-size:0.85em;">Sair</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <div style="margin-top:10px;text-align:center;">
+                        <a href="{{ url_for('admin_login') }}" style="color:var(--accent);font-size:0.85em;text-decoration:none;">🔒 Acesso Admin</a>
+                    </div>
+                {% endif %}
             </header>
 
             <!-- Abas de Navegação -->
@@ -131,7 +143,6 @@
             <!-- ========== FORMULÁRIO BINGO ========== -->
             <div id="form-bingo" class="form-container">
                 <h2>🎱 Bingo</h2>
-
                 <div class="bingo-controls">
                     <div class="bingo-control-group">
                         <label for="qtd-cartelas">Qtd. Folhas:</label>
@@ -142,7 +153,6 @@
                     <button class="btn-bingo" id="btnSortearBingo" onclick="sortearNumeroBingo()" disabled>🎱 Sortear Número</button>
                     <button class="btn-bingo" onclick="reiniciarBingo()">🔄 Reiniciar</button>
                 </div>
-
                 <div class="globo-bingo-container">
                     <div class="globo-css-wrapper" id="globoWrapper">
                         <div class="globo-esfera">
@@ -165,16 +175,13 @@
                         </div>
                     </div>
                 </div>
-
                 <div id="numero-atual-bingo" class="numero-atual-bingo">
                     <div class="letra-bingo" id="letraBingo">-</div>
                     <div class="numero-bingo" id="numeroBingo">-</div>
                 </div>
-
                 <div class="bingo-info">
                     <p>Números sorteados: <span id="totalSorteados">0</span>/75</p>
                 </div>
-
                 <div class="quadro-numeros-bingo">
                     <h3>Quadro de Números</h3>
                     <div class="quadro-colunas">
@@ -204,19 +211,16 @@
 
             <!-- ========== FORMULÁRIO RIFA ========== -->
             <div id="form-rifa" class="form-container">
-                <!-- Seletor de Visão -->
                 <div class="rifa-visao-toggle">
                     <button class="btn-visao active" id="btnVisaoAdmin" type="button">👁️ Visão Administrativa</button>
                     <button class="btn-visao" id="btnVisaoSorteio" type="button">🎯 Visão de Sorteio</button>
                 </div>
 
-                <!-- Aviso de dados de demonstração -->
                 <div id="demoChip" class="alerta-financeiro ok" style="display:none;">
                     🧪 <span>Dados de demonstração carregados para você explorar o fluxo.</span>
                     <button class="btn-rifa-acao btn-cancelar" id="btnLimparDemo" type="button" style="margin-left:12px;">Limpar demonstração</button>
                 </div>
 
-                <!-- Estado: Sem Rifa Ativa -->
                 <div id="rifa-sem-ativa" class="rifa-empty-state">
                     <div id="emptyAdmin">
                         <div class="rifa-empty-icon">🎟️</div>
@@ -232,9 +236,7 @@
                     </div>
                 </div>
 
-                <!-- Estado: Rifa Ativa -->
                 <div id="rifa-com-ativa" style="display: none;">
-                    <!-- Cabeçalho da Rifa -->
                     <div class="rifa-header">
                         <div class="rifa-info-principal">
                             <h2 id="rifaNome">Nome da Rifa</h2>
@@ -253,13 +255,11 @@
                         </div>
                     </div>
 
-                    <!-- Destaque da data do sorteio (visão de sorteio) -->
                     <div id="cartaoDataSorteio" class="financeiro-card" style="display:none;margin-bottom:16px;">
                         <span class="financeiro-label">🎯 Data do Sorteio</span>
                         <span class="financeiro-valor" id="rifaDataSorteioDestaque">--</span>
                     </div>
 
-                    <!-- Painel Financeiro (visão Admin) -->
                     <div id="painelFinanceiro" class="painel-financeiro">
                         <div class="financeiro-card">
                             <span class="financeiro-label">💰 Custo do Item</span>
@@ -278,7 +278,6 @@
                         ⚠️ <span id="mensagemAlertaFinanceiro"></span>
                     </div>
 
-                    <!-- Barra de Ferramentas -->
                     <div class="rifa-toolbar">
                         <div class="rifa-busca">
                             <input type="text" id="buscaNumero" placeholder="🔍 Buscar número...">
@@ -299,19 +298,16 @@
                         </div>
                     </div>
 
-                    <!-- Grid de Números -->
                     <div class="rifa-grid-container" id="rifaGridContainer">
                         <div class="rifa-grid" id="rifaGrid"></div>
                     </div>
 
-                    <!-- Botões de Ação -->
                     <div class="rifa-acoes-footer">
                         <button class="btn-rifa-acao" id="btnCadastrarComprador" type="button">👤 Cadastrar Comprador</button>
                         <button class="btn-rifa-acao" id="btnGerarImagem" type="button">📸 Gerar Imagem</button>
                         <button class="btn-rifa-acao btn-sorteio" id="btnSortearRifa" type="button">🎲 Sortear Vencedor</button>
                     </div>
 
-                    <!-- Resultado do Sorteio -->
                     <div id="resultadoSorteioRifa" class="resultado-sorteio-rifa" style="display: none;">
                         <h3>🏆 Vencedor do Sorteio</h3>
                         <div class="vencedor-numero" id="vencedorNumero">--</div>
@@ -323,21 +319,18 @@
                     </div>
                 </div>
 
-                <!-- Histórico de Rifas -->
                 <div class="rifa-historico" id="rifaHistorico" style="display: none;">
                     <h3>📜 Histórico de Rifas</h3>
                     <div id="listaHistorico" class="lista-historico"></div>
                 </div>
             </div>
 
-            <!-- Área de Resultado (compartilhada) -->
             <div id="resultado" class="resultado-container">
                 <div id="resultado-conteudo" class="resultado-conteudo">
                     <p class="placeholder">O resultado aparecerá aqui...</p>
                 </div>
             </div>
 
-            <!-- Rodapé -->
             <footer class="app-footer">
                 <div class="footer-content">
                     <p class="footer-dev">Desenvolvido por <strong>Elias Dantas</strong></p>
@@ -565,7 +558,6 @@
         </div>
     </div>
 
-    <!-- Área de Impressão -->
     <div id="area-impressao" class="area-impressao"></div>
 
     <script src="{{ url_for('static', filename='js/script.js') }}?v={{ app_version }}"></script>

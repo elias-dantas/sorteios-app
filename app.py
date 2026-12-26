@@ -4,12 +4,47 @@ Sistema de Sorteios - Aplicação Flask
 
 import os
 import random
-import json
 import uuid
-from datetime import datetime
-from flask import Flask, render_template, request, jsonify
+import hashlib
+import secrets
+from datetime import datetime, timedelta
+from functools import wraps
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash
+
+from db import models as db_models
+from db.migrate import migrar
 
 app = Flask(__name__)
+
+# Executa migração JSON → SQLite na inicialização
+migrar()
+
+# ========== SEGURANÇA / SESSÃO ==========
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", secrets.token_hex(32))
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=24)
+
+# Senha do admin: hash SHA-256 de RIFA_ADMIN_SENHA (fallback: admin123)
+_ADMIN_SENHA_PLAIN = os.environ.get("RIFA_ADMIN_SENHA", "admin123")
+ADMIN_HASH = hashlib.sha256(_ADMIN_SENHA_PLAIN.encode("utf-8")).hexdigest()
+
+
+def _hash_senha(senha):
+    """Gera hash SHA-256 de uma senha"""
+    return hashlib.sha256(senha.encode("utf-8")).hexdigest()
+
+
+def login_required(f):
+    """Decorator que protege rotas administrativas da rifa"""
+
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get("admin_autenticado"):
+            if request.is_json:
+                return jsonify({"erro": "Autenticação necessária"}), 401
+            return redirect(url_for("admin_login", proxima=request.url))
+        return f(*args, **kwargs)
+
+    return decorated
 
 
 # ========== VERSIONAMENTO ==========
@@ -28,29 +63,17 @@ def inject_version():
     return {"app_version": get_version()}
 
 
+@app.context_processor
+def inject_admin_status():
+    """Disponibiliza status de autenticação para os templates"""
+    return {"admin_autenticado": session.get("admin_autenticado", False)}
+
+
 # ========== ESTADO DO BINGO ==========
 jogo_bingo_atual = {"numeros_sorteados": [], "ativo": False}
 
-# ========== CAMINHO DO ARQUIVO DE RIFAS ==========
-DATA_RIFAS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "rifas.json")
 
-
-def _ler_rifas():
-    """Lê o arquivo JSON de rifas"""
-    try:
-        with open(DATA_RIFAS_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {"rifa_ativa": None, "historico": []}
-
-
-def _salvar_rifas(dados):
-    """Salva os dados no JSON"""
-    os.makedirs(os.path.dirname(DATA_RIFAS_PATH), exist_ok=True)
-    with open(DATA_RIFAS_PATH, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=2)
-
-
+# ========== ANONIMIZAÇÃO ==========
 def _anonimizar_nome(nome_completo):
     """
     Anonimiza nome: 'João Carlos Silva' -> 'João C. S****a'
@@ -102,20 +125,30 @@ def _anonimizar_telefone(telefone):
     return f"({ddd}) {principal}-xxxx"
 
 
-def _encerrar_para_historico(dados, rifa):
-    """
-    Marca a rifa como encerrada, calcula os totais
-    e a move para a lista de histórico.
-    """
-    vendidos = len(rifa.get("numeros", {}))
-    total = vendidos * rifa.get("preco_unitario", 0)
+# ========== ROTAS DE AUTENTICAÇÃO ==========
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    """Página de login administrativo"""
+    proxima = request.args.get("proxima", url_for("index"))
 
-    rifa["status"] = "encerrada"
-    rifa["encerrada_em"] = datetime.now().isoformat()
-    rifa["total_vendidos"] = vendidos
-    rifa["total_arrecadado"] = total
+    if request.method == "POST":
+        senha = request.form.get("senha", "")
+        if _hash_senha(senha) == ADMIN_HASH:
+            session["admin_autenticado"] = True
+            session.permanent = True
+            flash("Login realizado com sucesso!", "ok")
+            return redirect(proxima)
+        flash("Senha incorreta.", "erro")
 
-    dados.setdefault("historico", []).append(rifa)
+    return render_template("login.html", proxima=proxima)
+
+
+@app.route("/admin/logout", methods=["POST"])
+def admin_logout():
+    """Encerra a sessão administrativa"""
+    session.pop("admin_autenticado", None)
+    flash("Sessão encerrada.", "ok")
+    return redirect(url_for("index"))
 
 
 # ========== ROTAS PRINCIPAIS ==========
@@ -370,29 +403,22 @@ def api_version():
 
 
 # ============================================================
-#  SISTEMA DE RIFA - ROTAS
+#  SISTEMA DE RIFA - ROTAS (SQLite + Autenticação)
 # ============================================================
 
 
 @app.route("/rifa/estado", methods=["GET"])
 def rifa_estado():
-    """Retorna o estado atual: rifa ativa + histórico"""
-    dados = _ler_rifas()
-    return jsonify(
-        {
-            "sucesso": True,
-            "rifa_ativa": dados.get("rifa_ativa"),
-            "historico": dados.get("historico", []),
-        }
-    )
+    """Retorna o estado atual (público - para visão de sorteio)"""
+    rifa_ativa = db_models.obter_rifa_ativa()
+    historico = db_models.obter_historico()
+    return jsonify({"sucesso": True, "rifa_ativa": rifa_ativa, "historico": historico})
 
 
 @app.route("/rifa/criar", methods=["POST"])
+@login_required
 def rifa_criar():
-    """
-    Cria uma nova rifa. Se já existir uma ativa,
-    ela é encerrada e movida para o histórico.
-    """
+    """Cria uma nova rifa. Se já existir uma ativa, encerra e move para histórico."""
     try:
         dados_req = request.json
         nome = dados_req.get("nome", "").strip()
@@ -414,32 +440,30 @@ def rifa_criar():
         if custo_item < 0:
             return jsonify({"erro": "Custo do item não pode ser negativo"}), 400
 
-        dados = _ler_rifas()
-
         # Encerra rifa ativa existente
-        if dados.get("rifa_ativa"):
-            _encerrar_para_historico(dados, dados["rifa_ativa"])
+        rifa_ativa = db_models.obter_rifa_ativa()
+        if rifa_ativa:
+            db_models.encerrar_rifa(rifa_ativa["id"])
 
-        # Cria nova rifa
-        nova_rifa = {
-            "id": f"rifa_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
-            "nome": nome,
-            "descricao": descricao,
-            "custo_item": custo_item,
-            "preco_unitario": preco_unitario,
-            "minimo": minimo,
-            "maximo": maximo,
-            "data_criacao": datetime.now().strftime("%d/%m/%Y"),
-            "data_fim_vendas": data_fim_vendas,
-            "data_sorteio": data_sorteio,
-            "status": "ativa",
-            "compradores": {},
-            "numeros": {},
-            "vencedor": None,
-        }
+        # Cria nova rifa com ID único (timestamp + sufixo aleatório)
+        nova_rifa_id = f"rifa_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        db_models.criar_rifa(
+            {
+                "id": nova_rifa_id,
+                "nome": nome,
+                "descricao": descricao,
+                "custo_item": custo_item,
+                "preco_unitario": preco_unitario,
+                "minimo": minimo,
+                "maximo": maximo,
+                "data_criacao": datetime.now().strftime("%d/%m/%Y"),
+                "data_fim_vendas": data_fim_vendas,
+                "data_sorteio": data_sorteio,
+            }
+        )
+        db_models.definir_rifa_ativa(nova_rifa_id)
 
-        dados["rifa_ativa"] = nova_rifa
-        _salvar_rifas(dados)
+        nova_rifa = db_models.obter_rifa_por_id(nova_rifa_id)
 
         return jsonify({"sucesso": True, "mensagem": "Rifa criada com sucesso", "rifa": nova_rifa})
     except ValueError as e:
@@ -449,15 +473,12 @@ def rifa_criar():
 
 
 @app.route("/rifa/editar", methods=["POST"])
+@login_required
 def rifa_editar():
-    """
-    Edita os metadados da rifa ativa: nome, prêmio,
-    valores, intervalo e datas (incluindo data do sorteio).
-    """
+    """Edita os metadados da rifa ativa"""
     try:
         req = request.json or {}
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
@@ -481,11 +502,14 @@ def rifa_editar():
             return jsonify({"erro": "Custo do item não pode ser negativo"}), 400
 
         # Impede intervalo que exclua números já vendidos
-        vendidos = [int(k) for k in (rifa.get("numeros") or {})]
-        if vendidos and (min(vendidos) < minimo or max(vendidos) > maximo):
-            return jsonify({"erro": "O novo intervalo exclui números já vendidos"}), 400
+        numeros_vendidos = list(rifa.get("numeros", {}).keys())
+        if numeros_vendidos:
+            nums_int = [int(n) for n in numeros_vendidos]
+            if min(nums_int) < minimo or max(nums_int) > maximo:
+                return jsonify({"erro": "O novo intervalo exclui números já vendidos"}), 400
 
-        rifa.update(
+        db_models.atualizar_rifa(
+            rifa["id"],
             {
                 "nome": nome,
                 "descricao": descricao,
@@ -495,13 +519,11 @@ def rifa_editar():
                 "maximo": maximo,
                 "data_fim_vendas": data_fim_vendas,
                 "data_sorteio": data_sorteio,
-                "editada_em": datetime.now().isoformat(),
-            }
+            },
         )
 
-        _salvar_rifas(dados)
-
-        return jsonify({"sucesso": True, "rifa": rifa})
+        rifa_atualizada = db_models.obter_rifa_por_id(rifa["id"])
+        return jsonify({"sucesso": True, "rifa": rifa_atualizada})
     except ValueError as e:
         return jsonify({"erro": f"Dados inválidos: {str(e)}"}), 400
     except Exception as e:
@@ -509,19 +531,16 @@ def rifa_editar():
 
 
 @app.route("/rifa/excluir", methods=["DELETE"])
+@login_required
 def rifa_excluir():
-    """
-    Exclui permanentemente a rifa ativa.
-    Retorna o objeto removido para permitir desfazer.
-    """
+    """Exclui permanentemente a rifa ativa"""
     try:
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
-        dados["rifa_ativa"] = None
-        _salvar_rifas(dados)
+        rifa_id = rifa["id"]
+        db_models.excluir_rifa(rifa_id)
 
         return jsonify({"sucesso": True, "rifa": rifa})
     except Exception as e:
@@ -529,48 +548,67 @@ def rifa_excluir():
 
 
 @app.route("/rifa/restaurar", methods=["POST"])
+@login_required
 def rifa_restaurar():
-    """
-    Restaura uma rifa excluída/encerrada como ativa (desfazer).
-    Se houver outra rifa ativa, ela é arquivada antes.
-    """
+    """Restaura uma rifa excluída/encerrada como ativa"""
     try:
         obj = request.json
         if not obj or not obj.get("id") or not obj.get("nome"):
             return jsonify({"erro": "Objeto de rifa inválido"}), 400
 
-        dados = _ler_rifas()
-        atual = dados.get("rifa_ativa")
-        if atual:
-            _encerrar_para_historico(dados, atual)
+        # Se há rifa ativa, encerra
+        rifa_ativa = db_models.obter_rifa_ativa()
+        if rifa_ativa:
+            db_models.encerrar_rifa(rifa_ativa["id"])
 
-        obj["status"] = "ativa"
-        obj.setdefault("compradores", {})
-        obj.setdefault("numeros", {})
+        # Reinsere a rifa
+        db_models.criar_rifa(
+            {
+                "id": obj["id"],
+                "nome": obj["nome"],
+                "descricao": obj.get("descricao", ""),
+                "custo_item": obj.get("custo_item", 0),
+                "preco_unitario": obj.get("preco_unitario", 0),
+                "minimo": obj.get("minimo", 1),
+                "maximo": obj.get("maximo", 100),
+                "data_criacao": obj.get("data_criacao", datetime.now().strftime("%d/%m/%Y")),
+                "data_fim_vendas": obj.get("data_fim_vendas", ""),
+                "data_sorteio": obj.get("data_sorteio", ""),
+            }
+        )
+        db_models.definir_rifa_ativa(obj["id"])
 
-        dados["rifa_ativa"] = obj
-        _salvar_rifas(dados)
-
-        return jsonify({"sucesso": True, "rifa": obj})
+        rifa_restaurada = db_models.obter_rifa_por_id(obj["id"])
+        return jsonify({"sucesso": True, "rifa": rifa_restaurada})
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
 
 @app.route("/rifa/restaurar-historico", methods=["POST"])
+@login_required
 def rifa_restaurar_historico():
-    """Reinsere uma rifa no histórico (desfazer exclusão do histórico)"""
+    """Reinsere uma rifa no histórico"""
     try:
         obj = request.json
         if not obj or not obj.get("id"):
             return jsonify({"erro": "Objeto de rifa inválido"}), 400
 
-        dados = _ler_rifas()
-        hist = [h for h in dados.get("historico", []) if h.get("id") != obj["id"]]
-        obj["status"] = "encerrada"
-        hist.append(obj)
-        dados["historico"] = hist
-
-        _salvar_rifas(dados)
+        # Reinsere como encerrada
+        db_models.criar_rifa(
+            {
+                "id": obj["id"],
+                "nome": obj["nome"],
+                "descricao": obj.get("descricao", ""),
+                "custo_item": obj.get("custo_item", 0),
+                "preco_unitario": obj.get("preco_unitario", 0),
+                "minimo": obj.get("minimo", 1),
+                "maximo": obj.get("maximo", 100),
+                "data_criacao": obj.get("data_criacao", ""),
+                "data_fim_vendas": obj.get("data_fim_vendas", ""),
+                "data_sorteio": obj.get("data_sorteio", ""),
+            }
+        )
+        db_models.encerrar_rifa(obj["id"])
 
         return jsonify({"sucesso": True})
     except Exception as e:
@@ -578,6 +616,7 @@ def rifa_restaurar_historico():
 
 
 @app.route("/rifa/cadastrar-comprador", methods=["POST"])
+@login_required
 def rifa_cadastrar_comprador():
     """Cadastra um novo comprador na rifa ativa"""
     try:
@@ -591,21 +630,21 @@ def rifa_cadastrar_comprador():
         if not telefone:
             return jsonify({"erro": "Telefone é obrigatório"}), 400
 
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
         # Gera ID único para o comprador
         comprador_id = f"c_{uuid.uuid4().hex[:8]}"
-        rifa["compradores"][comprador_id] = {
-            "nome": nome,
-            "telefone": telefone,
-            "email": email,
-            "cadastrado_em": datetime.now().isoformat(),
-        }
-
-        _salvar_rifas(dados)
+        db_models.cadastrar_comprador(
+            {
+                "id": comprador_id,
+                "nome": nome,
+                "telefone": telefone,
+                "email": email,
+                "rifa_id": rifa["id"],
+            }
+        )
 
         return jsonify({"sucesso": True, "comprador_id": comprador_id, "nome": nome})
     except Exception as e:
@@ -613,26 +652,26 @@ def rifa_cadastrar_comprador():
 
 
 @app.route("/rifa/compradores", methods=["GET"])
+@login_required
 def rifa_listar_compradores():
     """Lista todos os compradores da rifa ativa"""
-    dados = _ler_rifas()
-    rifa = dados.get("rifa_ativa")
+    rifa = db_models.obter_rifa_ativa()
     if not rifa:
-        return jsonify({"sucesso": True, "compradores": []})
+        return jsonify({"sucesso": True, "compradores": {}})
 
     return jsonify({"sucesso": True, "compradores": rifa.get("compradores", {})})
 
 
 @app.route("/rifa/vender", methods=["POST"])
+@login_required
 def rifa_vender():
-    """Marca um número como vendido, associando a um comprador"""
+    """Marca um número como vendido"""
     try:
         dados_req = request.json
         numero = int(dados_req.get("numero"))
         comprador_id = dados_req.get("comprador_id", "").strip()
 
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
@@ -643,22 +682,22 @@ def rifa_vender():
                 400,
             )
 
-        if str(numero) in rifa.get("numeros", {}):
+        if db_models.numero_ja_vendido(rifa["id"], numero):
             return jsonify({"erro": "Este número já foi vendido"}), 400
 
-        if comprador_id and comprador_id not in rifa.get("compradores", {}):
-            return jsonify({"erro": "Comprador não encontrado"}), 400
+        if comprador_id:
+            comprador = db_models.obter_comprador(comprador_id)
+            if not comprador:
+                return jsonify({"erro": "Comprador não encontrado"}), 400
 
         # Registra venda
-        if "numeros" not in rifa:
-            rifa["numeros"] = {}
-
-        rifa["numeros"][str(numero)] = {
-            "comprador_id": comprador_id if comprador_id else None,
-            "vendido_em": datetime.now().isoformat(),
-        }
-
-        _salvar_rifas(dados)
+        db_models.vender_numero(
+            {
+                "numero": numero,
+                "rifa_id": rifa["id"],
+                "comprador_id": comprador_id if comprador_id else None,
+            }
+        )
 
         return jsonify({"sucesso": True, "numero": numero, "comprador_id": comprador_id})
     except ValueError:
@@ -668,22 +707,21 @@ def rifa_vender():
 
 
 @app.route("/rifa/liberar", methods=["POST"])
+@login_required
 def rifa_liberar():
-    """Libera um número vendido, voltando ao status disponível"""
+    """Libera um número vendido"""
     try:
         dados_req = request.json
         numero = int(dados_req.get("numero"))
 
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
-        if str(numero) not in rifa.get("numeros", {}):
+        if not db_models.numero_ja_vendido(rifa["id"], numero):
             return jsonify({"erro": "Este número não está vendido"}), 400
 
-        del rifa["numeros"][str(numero)]
-        _salvar_rifas(dados)
+        db_models.liberar_numero(rifa["id"], numero)
 
         return jsonify({"sucesso": True, "numero": numero})
     except ValueError:
@@ -693,14 +731,11 @@ def rifa_liberar():
 
 
 @app.route("/rifa/sortear", methods=["POST"])
+@login_required
 def rifa_sortear():
-    """
-    Sorteia um vencedor entre os números vendidos.
-    Registra o ganhador com dados anonimizados.
-    """
+    """Sorteia um vencedor entre os números vendidos"""
     try:
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
@@ -717,21 +752,24 @@ def rifa_sortear():
         nome_exibido = "Anônimo"
         telefone_exibido = "****"
 
-        if comprador_id and comprador_id in rifa.get("compradores", {}):
-            comprador = rifa["compradores"][comprador_id]
-            nome_exibido = _anonimizar_nome(comprador["nome"])
-            telefone_exibido = _anonimizar_telefone(comprador["telefone"])
+        if comprador_id:
+            comprador = db_models.obter_comprador(comprador_id)
+            if comprador:
+                nome_exibido = _anonimizar_nome(comprador["nome"])
+                telefone_exibido = _anonimizar_telefone(comprador["telefone"])
 
         # Registra vencedor
-        rifa["vencedor"] = {
-            "numero": numero_vencedor,
-            "comprador_id": comprador_id,
-            "sorteado_em": datetime.now().isoformat(),
-            "nome_exibido": nome_exibido,
-            "telefone_exibido": telefone_exibido,
-        }
-
-        _salvar_rifas(dados)
+        sorteado_em = datetime.now().isoformat()
+        db_models.registrar_vencedor(
+            {
+                "rifa_id": rifa["id"],
+                "numero": numero_vencedor,
+                "comprador_id": comprador_id,
+                "sorteado_em": sorteado_em,
+                "nome_exibido": nome_exibido,
+                "telefone_exibido": telefone_exibido,
+            }
+        )
 
         return jsonify(
             {
@@ -740,7 +778,7 @@ def rifa_sortear():
                     "numero": numero_vencedor,
                     "nome_exibido": nome_exibido,
                     "telefone_exibido": telefone_exibido,
-                    "sorteado_em": rifa["vencedor"]["sorteado_em"],
+                    "sorteado_em": sorteado_em,
                 },
             }
         )
@@ -749,25 +787,23 @@ def rifa_sortear():
 
 
 @app.route("/rifa/encerrar", methods=["POST"])
+@login_required
 def rifa_encerrar():
-    """Encerra a rifa ativa e move para o histórico"""
+    """Encerra a rifa ativa"""
     try:
-        dados = _ler_rifas()
-        rifa = dados.get("rifa_ativa")
+        rifa = db_models.obter_rifa_ativa()
         if not rifa:
             return jsonify({"erro": "Não há rifa ativa"}), 400
 
-        _encerrar_para_historico(dados, rifa)
-        dados["rifa_ativa"] = None
-
-        _salvar_rifas(dados)
+        # encerrar_rifa retorna os totais calculados no momento do encerramento
+        totais = db_models.encerrar_rifa(rifa["id"])
 
         return jsonify(
             {
                 "sucesso": True,
                 "mensagem": "Rifa encerrada com sucesso",
-                "total_vendidos": rifa["total_vendidos"],
-                "total_arrecadado": rifa["total_arrecadado"],
+                "total_vendidos": totais["total_vendidos"],
+                "total_arrecadado": totais["total_arrecadado"],
             }
         )
     except Exception as e:
@@ -775,18 +811,15 @@ def rifa_encerrar():
 
 
 @app.route("/rifa/excluir-historico/<rifa_id>", methods=["DELETE"])
+@login_required
 def rifa_excluir_historico(rifa_id):
     """Exclui uma rifa do histórico"""
     try:
-        dados = _ler_rifas()
-        historico = dados.get("historico", [])
-        novo_historico = [r for r in historico if r.get("id") != rifa_id]
-
-        if len(novo_historico) == len(historico):
+        rifa = db_models.obter_rifa_por_id(rifa_id)
+        if not rifa or rifa["status"] != "encerrada":
             return jsonify({"erro": "Rifa não encontrada no histórico"}), 404
 
-        dados["historico"] = novo_historico
-        _salvar_rifas(dados)
+        db_models.excluir_rifa(rifa_id)
 
         return jsonify({"sucesso": True})
     except Exception as e:
@@ -797,5 +830,6 @@ def rifa_excluir_historico(rifa_id):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     print(f"\n🎲 Sistema de Sorteios v{get_version()}")
-    print(f"📁 Dados de rifas: {DATA_RIFAS_PATH}")
+    print(f"📁 Banco de dados: {db_models.DB_PATH}")
+    print("🔐 Senha admin padrão: admin123 (altere via RIFA_ADMIN_SENHA)")
     app.run(host="0.0.0.0", port=port, debug=False)
